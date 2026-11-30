@@ -100,6 +100,10 @@ Passkeys are per account, not copyable: Casdoor uses the account id (`owner/name
 Known 9router bug: choosing "OIDC only" in its dashboard stores `authMode: sso`, which its OIDC code rejects (`/login?error=oidc_not_configured`). Use *Both*, or set
 `authMode` to `oidc` directly (recipe in `9router/apply.py`; hit on 2026-11-30 and fixed that way, DB backup `data.sqlite.bak-before-authmode` in the 9router data dir).
 
+Application logos (`casdoor/spec.json`: `logo`, `favicon`): RustFS uses the wordmark from its docs site (`docs.rustfs.com/images/logo.svg`) and favicon from `rustfs.com`;
+9router has no logo link on its homepage (`9router.com` only embeds a data-URI icon), so the "9R" icon served by the dashboard itself
+(`https://9router.kyng.io.vn/icons/icon-512.svg`) is used. `app-built-in` keeps Casdoor's own logo.
+
 ## DBX (database workbench)
 
 One admin login (DBX has a single password: Secret `dbx-admin`, copy in `~/dbx-password.txt`; no SSO). Connections are saved server-side by `dbx/apply.py`

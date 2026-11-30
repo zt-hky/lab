@@ -34,7 +34,9 @@
         "namespace": "common",
         "name": "rustfs-oidc",
         "key": "RUSTFS_IDENTITY_OPENID_CLIENT_SECRET"
-      }
+      },
+      "logo": "https://docs.rustfs.com/images/logo.svg",
+      "favicon": "https://rustfs.com/favicon-32x32.png"
     },
     {
       "name": "9router",
@@ -47,7 +49,9 @@
         "namespace": "common",
         "name": "oidc-9router",
         "key": "client_secret"
-      }
+      },
+      "logo": "https://9router.kyng.io.vn/icons/icon-512.svg",
+      "favicon": "https://9router.kyng.io.vn/favicon.svg"
     }
   ],
   "storage": {

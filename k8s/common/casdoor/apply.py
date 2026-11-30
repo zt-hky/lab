@@ -99,6 +99,7 @@ def main():
             "enablePassword": True, "enableWebAuthn": True, "enableSignUp": False, "disableSignin": False,
             "expireInHours": 8, "refreshExpireInHours": 24, "enableSigninSession": True,
             "signupItems": [], "signinItems": [], "providers": [], "scopes": [],
+            "logo": app.get("logo", ""), "favicon": app.get("favicon", ""),
         }
         if existing:
             body = existing | {k: v for k, v in body.items() if k not in ("signupItems", "signinItems", "providers", "scopes")}
