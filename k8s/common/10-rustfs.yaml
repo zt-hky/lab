@@ -8,7 +8,7 @@ metadata:
   namespace: common
   annotations:
     homelab.kyng.io.vn/title: RustFS
-    homelab.kyng.io.vn/description: Object storage of the homelab (admin console, SSO via Pocket ID)
+    homelab.kyng.io.vn/description: Object storage of the homelab (admin console, SSO via Casdoor)
     homelab.kyng.io.vn/path: /rustfs/console/
 spec:
   selector:
