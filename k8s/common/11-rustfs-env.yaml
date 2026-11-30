@@ -11,14 +11,14 @@ data:
   RUSTFS_CONSOLE_OIDC_SESSION_DURATION: "28800"
   # Discovery over the in-cluster HTTP Services (private origins must be allowlisted, HTTP must be allowed explicitly).
   RUSTFS_IDENTITY_OPENID_ALLOW_INSECURE_TRANSPORT: "true"
-  RUSTFS_OUTBOUND_ALLOW_ORIGINS: "https://auth.homelab.kyng.io.vn,http://k8s-oidc.common.svc.cluster.local"
+  RUSTFS_OUTBOUND_ALLOW_ORIGINS: "https://sso.kyng.io.vn,http://k8s-oidc.common.svc.cluster.local"
 
   # Console SSO: Casdoor (passkeys), application rustfs-console (casdoor/apply.py), secret in Secret rustfs-oidc.
   # Casdoor roles named after RustFS policies (consoleAdmin, readwrite, readonly) arrive as the flat `roles` claim
   # and become the console's permissions. Discovery uses the public issuer URL (Casdoor's endpoints are built from its fixed origin).
   RUSTFS_IDENTITY_OPENID_ENABLE: "on"
-  RUSTFS_IDENTITY_OPENID_CONFIG_URL: "https://auth.homelab.kyng.io.vn"
-  RUSTFS_IDENTITY_OPENID_ISSUER: "https://auth.homelab.kyng.io.vn"
+  RUSTFS_IDENTITY_OPENID_CONFIG_URL: "https://sso.kyng.io.vn"
+  RUSTFS_IDENTITY_OPENID_ISSUER: "https://sso.kyng.io.vn"
   RUSTFS_IDENTITY_OPENID_CLIENT_ID: "rustfs-console"
   RUSTFS_IDENTITY_OPENID_SCOPES: "openid,profile,email"
   RUSTFS_IDENTITY_OPENID_REDIRECT_URI: "https://rustfs.homelab.kyng.io.vn/rustfs/admin/v3/oidc/callback/default"

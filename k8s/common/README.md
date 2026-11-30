@@ -6,7 +6,7 @@ Shared services of the k3s node pc01. One RustFS for every service that needs ob
 |---|---|
 | RustFS S3 API | in cluster `http://rustfs.common.svc:9000`; host `127.0.0.1:30950` (NodePort `rustfs-host`, for Podman/cloudflared); WARP `https://rustfs-s3.homelab.kyng.io.vn` |
 | RustFS console | `https://rustfs.homelab.kyng.io.vn/rustfs/console/` (WARP only, SSO) |
-| Casdoor (SSO, passkeys) | `https://auth.homelab.kyng.io.vn` (WARP only), admin = `built-in/admin` |
+| Casdoor (SSO, passkeys) | `https://sso.kyng.io.vn` (public, Cloudflare tunnel MiniPC -> NodePort 30951) |
 | DBX (SQL workbench) | `https://dbx.homelab.kyng.io.vn` (WARP only), admin password in `~/dbx-password.txt` |
 
 WARP-only publishing comes from `homelab-gateway` (it watches Services; no change needed here).
@@ -74,15 +74,15 @@ ever rotated, rerun `scripts/sync-k8s-oidc.sh`. Clients that cannot do web ident
 Console login goes to Casdoor (application `rustfs-console` in organization `homelab`, PKCE S256, database on the shared Postgres). Two organizations:
 `homelab` (user `kyle`, role `consoleAdmin`; the RustFS console login) and `built-in` (Casdoor's own admin organization; user `kyle`, plus the undeletable
 `built-in/admin`, email `admin@example.com`, which you can ignore). Every user of `built-in` is a global Casdoor admin (that is why the organization needed
-*Has privilege consent*), so manage Casdoor as `built-in/kyle` (log in at `/login`, username `kyle`) and sign in to RustFS as `homelab/kyle` (the SSO button, username `kyle`).
+*Has privilege consent*), so manage Casdoor as `built-in/kyle` (log in at `https://sso.kyng.io.vn/login`, username `kyle`) and sign in to RustFS as `homelab/kyle` (the SSO button, username `kyle`).
 Initial passwords: `~/casdoor-kyle-homelab-password.txt` and `~/casdoor-kyle-builtin-password.txt`.
-The issuer is Casdoor's fixed `origin` (`https://auth.homelab.kyng.io.vn`), so RustFS discovers it over that public name (allowlisted in `RUSTFS_OUTBOUND_ALLOW_ORIGINS`; it works
-from pods because the name resolves to the node's LAN address). It is also the WebAuthn RP ID, so passkeys only work on that name, over WARP.
+The issuer is Casdoor's fixed `origin` (`https://sso.kyng.io.vn`), so RustFS discovers it over that public name (allowlisted in `RUSTFS_OUTBOUND_ALLOW_ORIGINS`; it works
+from pods because the name resolves to the node's LAN address). It is also the WebAuthn RP ID, so passkeys only work on that name (moved from auth.homelab.kyng.io.vn on 2026-11-30; no passkey existed yet, so none were lost). Casdoor is public on purpose (it is the identity provider): its login has a 5-failure / 15 min lockout, so use passkeys and strong passwords. The DNS record is in the `cloudflare` repo, the ingress rule in the host `~/.cloudflared/config.yml`; Cloudflare blocks the default Python user agent (error 1010), so `apply.py` sends its own.
 Roles are named after RustFS policies (`consoleAdmin`, `readwrite`, `readonly`) and arrive as the flat `roles` claim (the application uses token format
 JWT-Custom with a `roles` attribute). Sessions last 8 h. The RustFS root key stays as break-glass.
 
 `casdoor/apply.py` authenticates with the `app-built-in` client id/secret read from the database, so it does not depend on any user password.
-Enrol a passkey in `https://auth.homelab.kyng.io.vn/account` (WebAuthn credentials -> Add), then use the WebAuthn tab on the login page.
+Enrol a passkey in `https://sso.kyng.io.vn/account` (WebAuthn credentials -> Add), then use the WebAuthn tab on the login page.
 Storage provider `rustfs` (type MinIO = S3 with path-style, bucket `casdoor-files`, key `svc-casdoor`, attached to `app-built-in` and `rustfs-console`) is what Face ID and uploads need.
 The URL Casdoor returns for an object is `http://rustfs.common.svc:9000/<key>` (no bucket, in-cluster host), so images are not viewable from a browser through it.
 Verified: RustFS SSO login as `homelab/kyle` (password). Not verified: `built-in/kyle` admin rights and login, passkey enrolment/login.

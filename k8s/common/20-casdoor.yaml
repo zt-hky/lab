@@ -1,6 +1,6 @@
 # Casdoor: homelab SSO (OIDC), passkeys (WebAuthn). Database `casdoor` on the shared Postgres (15-postgres.yaml); one instance.
-# WARP-only URL https://auth.homelab.kyng.io.vn (homelab-gateway publishes it from the name annotation). The issuer is the fixed
-# `origin`, also for in-cluster clients, so pods must reach that name (see 11-rustfs-env.yaml: outbound allowlist).
+# Public URL https://sso.kyng.io.vn: Cloudflare tunnel MiniPC (host cloudflared, ~/.cloudflared/config.yml) -> NodePort 30951 of Service casdoor-host.
+# The issuer is the fixed `origin`, also for in-cluster clients, so pods reach that name over the internet (11-rustfs-env.yaml: outbound allowlist).
 # Organizations, users, roles and applications: casdoor/apply.py. Secret casdoor-env holds initAdminPassword (first start only).
 apiVersion: v1
 kind: Service
@@ -8,9 +8,7 @@ metadata:
   name: casdoor
   namespace: common
   annotations:
-    homelab.kyng.io.vn/name: auth
-    homelab.kyng.io.vn/title: Casdoor
-    homelab.kyng.io.vn/description: Homelab SSO (OIDC, passkeys)
+    homelab.kyng.io.vn/expose: "false"   # public at sso.kyng.io.vn; the private name would not match the issuer
 spec:
   selector:
     app: casdoor
@@ -18,6 +16,23 @@ spec:
     - name: http
       port: 8000
       targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: casdoor-host
+  namespace: common
+  annotations:
+    homelab.kyng.io.vn/expose: "false"
+spec:
+  type: NodePort
+  selector:
+    app: casdoor
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      nodePort: 30951
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -51,7 +66,7 @@ spec:
             - {name: driverName, value: postgres}
             - {name: dataSourceName, value: "user=$(DB_USER) password=$(DB_PASSWORD) host=postgres.common.svc port=5432 sslmode=disable dbname=casdoor"}
             - {name: dbName, value: casdoor}
-            - {name: origin, value: "https://auth.homelab.kyng.io.vn"}
+            - {name: origin, value: "https://sso.kyng.io.vn"}
             - {name: runmode, value: prod}
             - {name: ldapServerPort, value: "0"}
             - {name: radiusServerPort, value: "0"}

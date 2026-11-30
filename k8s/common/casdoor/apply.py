@@ -46,7 +46,7 @@ class Casdoor:
 
     def call(self, method, path, body=None):
         req = urllib.request.Request(self.url + path, method=method, data=None if body is None else json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "Authorization": self.auth})
+                                     headers={"Content-Type": "application/json", "Authorization": self.auth, "User-Agent": "casdoor-apply/1"})
         try:
             with self.opener.open(req, timeout=60) as r:
                 return json.loads(r.read() or b"{}")
