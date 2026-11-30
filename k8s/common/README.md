@@ -75,4 +75,4 @@ Keycloak admin (master realm): user `kcadmin`, password in Secret `keycloak-admi
 ## Leftovers to delete once you are happy
 
 Old data is kept for rollback: PVCs `dms/data-rustfs-dms-0`, `dms/data-rustfs-lake-0`, `noti/data-s3-0` (reclaim policy Delete: removing the PVC removes the data)
-and Podman volume `lobehub_rustfs-data`. `lab/spark-parquet-minio` is a self-contained MinIO experiment (own docker-compose); not part of this.
+`lab/spark-parquet-minio` is a self-contained MinIO experiment (own docker-compose); not part of this.
