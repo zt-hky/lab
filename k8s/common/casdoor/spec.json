@@ -1,8 +1,8 @@
 {
   "url": "https://auth.homelab.kyng.io.vn",
   "organization": {
-    "name": "homelab",
-    "displayName": "Homelab"
+    "name": "built-in",
+    "displayName": "Built-in"
   },
   "roles": [
     "consoleAdmin",
@@ -11,13 +11,13 @@
   ],
   "users": [
     {
-      "name": "kyle",
+      "name": "admin",
       "displayName": "Kyle",
       "email": "hongkynguyen156@gmail.com",
       "roles": [
         "consoleAdmin"
       ],
-      "password_file": "~/casdoor-kyle-password.txt"
+      "password_file": "~/casdoor-admin-password.txt"
     }
   ],
   "applications": [

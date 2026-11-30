@@ -102,6 +102,10 @@ def main():
     for u in spec["users"]:
         path = Path(os.path.expanduser(u["password_file"]))
         existing = api.call("GET", f"/api/get-user?id={org}/{u['name']}").get("data")
+        if existing and (existing.get("email") != u["email"] or existing.get("displayName") != u["displayName"]):
+            existing["email"], existing["displayName"] = u["email"], u["displayName"]
+            api.ok(api.call("POST", f"/api/update-user?id={org}/{u['name']}", existing), "update user")
+            print("user updated:", u["name"])
         if not existing:
             pw = rand(24)
             path.write_text(pw + "\n"); path.chmod(0o600)

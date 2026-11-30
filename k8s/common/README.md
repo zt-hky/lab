@@ -71,17 +71,20 @@ ever rotated, rerun `scripts/sync-k8s-oidc.sh`. Clients that cannot do web ident
 
 ## Console SSO and passkeys
 
-Console login goes to Casdoor (organization `homelab`, application `rustfs-console`, PKCE S256, database on the shared Postgres). The issuer is Casdoor's
-fixed `origin` (`https://auth.homelab.kyng.io.vn`), so RustFS discovers it over that public name (allowlisted in `RUSTFS_OUTBOUND_ALLOW_ORIGINS`; it works
+Console login goes to Casdoor (application `rustfs-console`, PKCE S256, database on the shared Postgres). There is a single organization, `built-in`, and a
+single user, `built-in/admin` (display name Kyle, hongkynguyen156@gmail.com): every user of `built-in` is a global Casdoor admin, and Casdoor refuses to delete or rename
+`built-in/admin`, so that one account is both the Casdoor admin and the RustFS console user (role `consoleAdmin`). Add another person only after enabling
+*Has privilege consent* on the `built-in` organization, remembering that they would be a global admin too.
+The issuer is Casdoor's fixed `origin` (`https://auth.homelab.kyng.io.vn`), so RustFS discovers it over that public name (allowlisted in `RUSTFS_OUTBOUND_ALLOW_ORIGINS`; it works
 from pods because the name resolves to the node's LAN address). It is also the WebAuthn RP ID, so passkeys only work on that name, over WARP.
 Roles are named after RustFS policies (`consoleAdmin`, `readwrite`, `readonly`) and arrive as the flat `roles` claim (the application uses token format
-JWT-Custom with a `roles` attribute): add a person = create the user in Casdoor and add them to a role. Sessions last 8 h. The RustFS root key stays as break-glass.
+JWT-Custom with a `roles` attribute). Sessions last 8 h. The RustFS root key stays as break-glass.
 
-`casdoor/apply.py` logs in as `built-in/admin` (password: Secret `casdoor-env`, key `initAdminPassword`; change it in the UI if you prefer, then the script needs
-the new one in that Secret). User `kyle` (hongkynguyen156@gmail.com, role `consoleAdmin`) has a random initial password in `~/casdoor-kyle-password.txt`; sign in to
-`https://auth.homelab.kyng.io.vn/` and enrol a passkey (profile -> WebAuthn), then use the WebAuthn tab on the login page. Add another app = an entry in `spec.json`.
-Storage provider `rustfs` (type MinIO = S3 with path-style, bucket `casdoor-files`, key `svc-casdoor`, attached to `app-built-in` and `rustfs-console`) is what Face ID and uploads need; a test upload landed in the bucket. The URL Casdoor returns for an object is `http://rustfs.common.svc:9000/<key>` (no bucket in the path, in-cluster host), so images are not viewable from a browser through that link. `casdoor/apply.py` authenticates with the `app-built-in` client credentials read from the database, so it keeps working after the admin password is changed in the UI.
-Verified end to end with the password login: console -> Casdoor -> console as `kyle`. Not verified: passkey enrolment/login (needs a real authenticator).
+`casdoor/apply.py` authenticates with the `app-built-in` client id/secret read from the database, so it does not depend on the admin password (you set it in the UI).
+Enrol a passkey in `https://auth.homelab.kyng.io.vn/account` (WebAuthn credentials -> Add), then use the WebAuthn tab on the login page.
+Storage provider `rustfs` (type MinIO = S3 with path-style, bucket `casdoor-files`, key `svc-casdoor`, attached to `app-built-in` and `rustfs-console`) is what Face ID and uploads need.
+The URL Casdoor returns for an object is `http://rustfs.common.svc:9000/<key>` (no bucket, in-cluster host), so images are not viewable from a browser through it.
+Not verified after the merge into one user: the RustFS SSO login itself (it worked earlier with a `homelab` user); passkey enrolment/login.
 
 ## DBX (database workbench)
 
