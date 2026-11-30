@@ -1,0 +1,66 @@
+# Casdoor: homelab SSO (OIDC), passkeys (WebAuthn). Database `casdoor` on the shared Postgres (15-postgres.yaml); one instance.
+# WARP-only URL https://auth.homelab.kyng.io.vn (homelab-gateway publishes it from the name annotation). The issuer is the fixed
+# `origin`, also for in-cluster clients, so pods must reach that name (see 11-rustfs-env.yaml: outbound allowlist).
+# Organizations, users, roles and applications: casdoor/apply.py. Secret casdoor-env holds initAdminPassword (first start only).
+apiVersion: v1
+kind: Service
+metadata:
+  name: casdoor
+  namespace: common
+  annotations:
+    homelab.kyng.io.vn/name: auth
+    homelab.kyng.io.vn/title: Casdoor
+    homelab.kyng.io.vn/description: Homelab SSO (OIDC, passkeys)
+spec:
+  selector:
+    app: casdoor
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: casdoor
+  namespace: common
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: casdoor
+  template:
+    metadata:
+      labels:
+        app: casdoor
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: casdoor
+          image: docker.io/casbin/casdoor:v4.32.0
+          envFrom:
+            - secretRef:
+                name: casdoor-env   # initAdminPassword
+          env:
+            - name: DB_USER
+              valueFrom: {secretKeyRef: {name: casdoor-db, key: user}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: casdoor-db, key: password}}
+            - {name: driverName, value: postgres}
+            - {name: dataSourceName, value: "user=$(DB_USER) password=$(DB_PASSWORD) host=postgres.common.svc port=5432 sslmode=disable dbname=casdoor"}
+            - {name: dbName, value: casdoor}
+            - {name: origin, value: "https://auth.homelab.kyng.io.vn"}
+            - {name: runmode, value: prod}
+            - {name: ldapServerPort, value: "0"}
+            - {name: radiusServerPort, value: "0"}
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet: {path: /.well-known/openid-configuration, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 384Mi}

@@ -1,0 +1,17 @@
+{
+  "url": "https://auth.homelab.kyng.io.vn",
+  "organization": {"name": "homelab", "displayName": "Homelab"},
+  "roles": ["consoleAdmin", "readwrite", "readonly"],
+  "users": [
+    {"name": "kyle", "displayName": "Kyle", "email": "hongkynguyen156@gmail.com", "roles": ["consoleAdmin"],
+     "password_file": "~/casdoor-kyle-password.txt"}
+  ],
+  "applications": [
+    {
+      "name": "rustfs-console", "displayName": "RustFS",
+      "redirectUris": ["https://rustfs.homelab.kyng.io.vn/rustfs/admin/v3/oidc/callback/default"],
+      "homepageUrl": "https://rustfs.homelab.kyng.io.vn/rustfs/console/",
+      "secret": {"namespace": "common", "name": "rustfs-oidc", "key": "RUSTFS_IDENTITY_OPENID_CLIENT_SECRET"}
+    }
+  ]
+}

@@ -11,22 +11,22 @@ data:
   RUSTFS_CONSOLE_OIDC_SESSION_DURATION: "28800"
   # Discovery over the in-cluster HTTP Services (private origins must be allowlisted, HTTP must be allowed explicitly).
   RUSTFS_IDENTITY_OPENID_ALLOW_INSECURE_TRANSPORT: "true"
-  RUSTFS_OUTBOUND_ALLOW_ORIGINS: "http://pocket-id.common.svc:1411,http://k8s-oidc.common.svc.cluster.local"
+  RUSTFS_OUTBOUND_ALLOW_ORIGINS: "https://auth.homelab.kyng.io.vn,http://k8s-oidc.common.svc.cluster.local"
 
-  # Console SSO: Pocket ID (passkeys), client rustfs-console (pocketid/apply.py), secret in Secret rustfs-oidc.
-  # Pocket ID groups named after RustFS policies (consoleAdmin, readwrite, readonly) arrive as the flat `groups` claim
-  # and become the console's permissions.
+  # Console SSO: Casdoor (passkeys), application rustfs-console (casdoor/apply.py), secret in Secret rustfs-oidc.
+  # Casdoor roles named after RustFS policies (consoleAdmin, readwrite, readonly) arrive as the flat `roles` claim
+  # and become the console's permissions. Discovery uses the public issuer URL (Casdoor's endpoints are built from its fixed origin).
   RUSTFS_IDENTITY_OPENID_ENABLE: "on"
-  RUSTFS_IDENTITY_OPENID_CONFIG_URL: "http://pocket-id.common.svc:1411"
+  RUSTFS_IDENTITY_OPENID_CONFIG_URL: "https://auth.homelab.kyng.io.vn"
   RUSTFS_IDENTITY_OPENID_ISSUER: "https://auth.homelab.kyng.io.vn"
   RUSTFS_IDENTITY_OPENID_CLIENT_ID: "rustfs-console"
-  RUSTFS_IDENTITY_OPENID_SCOPES: "openid,profile,email,groups"
+  RUSTFS_IDENTITY_OPENID_SCOPES: "openid,profile,email"
   RUSTFS_IDENTITY_OPENID_REDIRECT_URI: "https://rustfs.homelab.kyng.io.vn/rustfs/admin/v3/oidc/callback/default"
   RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC: "off"
-  RUSTFS_IDENTITY_OPENID_DISPLAY_NAME: "Homelab SSO (Pocket ID)"
-  RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM: "groups"
+  RUSTFS_IDENTITY_OPENID_DISPLAY_NAME: "Homelab SSO (Casdoor)"
+  RUSTFS_IDENTITY_OPENID_ROLES_CLAIM: "roles"
   RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM: "email"
-  RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM: "preferred_username"
+  RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM: "name"
 
   # STS for pods: AssumeRoleWithWebIdentity with a projected ServiceAccount token whose audience is the provider's client_id.
   # One hidden provider per workload identity; ROLE_POLICY pins the bucket-scoped policy of that service (iam/services.json).

@@ -1,12 +1,12 @@
 # Homelab `common` namespace
 
-Shared services of the k3s node pc01. One RustFS for every service that needs object storage, plus the SSO (Pocket ID) it uses.
+Shared services of the k3s node pc01. One RustFS for every service that needs object storage, plus the SSO (Casdoor) and the shared Postgres it runs on.
 
 | What | Where |
 |---|---|
 | RustFS S3 API | in cluster `http://rustfs.common.svc:9000`; host `127.0.0.1:30950` (NodePort `rustfs-host`, for Podman/cloudflared); WARP `https://rustfs-s3.homelab.kyng.io.vn` |
 | RustFS console | `https://rustfs.homelab.kyng.io.vn/rustfs/console/` (WARP only, SSO) |
-| Pocket ID (SSO, passkeys) | `https://auth.homelab.kyng.io.vn` (WARP only) |
+| Casdoor (SSO, passkeys) | `https://auth.homelab.kyng.io.vn` (WARP only), admin = `built-in/admin` |
 | DBX (SQL workbench) | `https://dbx.homelab.kyng.io.vn` (WARP only), admin password in `~/dbx-password.txt` |
 
 WARP-only publishing comes from `homelab-gateway` (it watches Services; no change needed here).
@@ -14,17 +14,18 @@ WARP-only publishing comes from `homelab-gateway` (it watches Services; no chang
 ## Files
 
 ```
-00-namespace.yaml  10-rustfs.yaml  11-rustfs-env.yaml  12-k8s-oidc.yaml  20-pocket-id.yaml  30-dbx.yaml
-scripts/bootstrap-secrets.sh   random secrets, created once (rustfs-root, pocket-id-env)
+00-namespace.yaml  10-rustfs.yaml  11-rustfs-env.yaml  12-k8s-oidc.yaml  15-postgres.yaml  20-casdoor.yaml  30-dbx.yaml
+scripts/bootstrap-secrets.sh   random secrets, created once (rustfs-root, postgres-admin, casdoor-env, dbx-admin)
 scripts/sync-k8s-oidc.sh       copy the API server's OIDC discovery + JWKS into ConfigMap k8s-oidc
 iam/services.json + apply.py   buckets, per-service policies/users, Secrets in the consumer namespaces
-pocketid/spec.json + apply.py  Pocket ID groups, users, OIDC clients (secret -> Kubernetes Secret)
+postgres/apply.sh              one role + database per service on the shared Postgres (Secret <service>-db)
+casdoor/spec.json + apply.py   Casdoor organization, roles, users, OIDC applications (secret -> Kubernetes Secret)
 dbx/spec.json + apply.py       DBX Trino driver, saved connections, 9router AI config
 cutover/{dms,noti}.py          the one-off migrations (kept as a record; do not rerun)
 ```
 
 Fresh install: `kubectl apply -f 00-namespace.yaml`, `scripts/bootstrap-secrets.sh`, `scripts/sync-k8s-oidc.sh`, apply the rest in
-file order, then `pocketid/apply.py` and `iam/apply.py` (needs `rc` with alias `common` = root credentials from
+file order, then `postgres/apply.sh casdoor`, `casdoor/apply.py` and `iam/apply.py` (needs `rc` with alias `common` = root credentials from
 Secret `rustfs-root`, e.g. `rc alias set common http://127.0.0.1:30950 rustfs-root "$(kubectl -n common get secret rustfs-root -o jsonpath='{.data.RUSTFS_SECRET_KEY}' | base64 -d)"`).
 
 ## Who can touch what (`iam/services.json`)
@@ -62,19 +63,23 @@ Limit: RustFS maps by audience only (a Kubernetes token has no flat claim for a 
 that policy. Keep audiences unguessable per sensitive service and do not grant STS identities broad policies. If the API server's SA signing key is
 ever rotated, rerun `scripts/sync-k8s-oidc.sh`. Clients that cannot do web identity (Trino, PyIceberg, LobeHub) use the static keys above.
 
+## Shared Postgres
+
+`postgres-0` (Postgres 17, 5 Gi) in `common`; the superuser is only in Secret `postgres-admin`. A service gets its own role and database with
+`postgres/apply.sh <service>` (Secret `<service>-db`: user, database, password). Today: `casdoor`. It is separate from the dms and noti Postgres on purpose.
+
 ## Console SSO and passkeys
 
-Console login goes to Pocket ID (passkey-only OIDC provider, SQLite on PVC `pocket-id-data`). RustFS reads its discovery over the Service name
-(`http://pocket-id.common.svc:1411`, token/JWKS endpoints too via `INTERNAL_APP_URL`) while browsers use `https://auth.homelab.kyng.io.vn`, which is also
-the WebAuthn RP ID, so passkeys only work on that name, over WARP. Client `rustfs-console` (its id is the literal `rustfs-console`, what RustFS sends as `client_id`)
-is created by `pocketid/apply.py`; its secret lives in Secret `rustfs-oidc`. Groups are named after RustFS policies (`consoleAdmin`, `readwrite`, `readonly`)
-and arrive as the flat `groups` claim: add a person = create the user in Pocket ID and put them in a group. Sessions last 8 h.
-The RustFS root key stays as break-glass.
+Console login goes to Casdoor (organization `homelab`, application `rustfs-console`, PKCE S256, database on the shared Postgres). The issuer is Casdoor's
+fixed `origin` (`https://auth.homelab.kyng.io.vn`), so RustFS discovers it over that public name (allowlisted in `RUSTFS_OUTBOUND_ALLOW_ORIGINS`; it works
+from pods because the name resolves to the node's LAN address). It is also the WebAuthn RP ID, so passkeys only work on that name, over WARP.
+Roles are named after RustFS policies (`consoleAdmin`, `readwrite`, `readonly`) and arrive as the flat `roles` claim (the application uses token format
+JWT-Custom with a `roles` attribute): add a person = create the user in Casdoor and add them to a role. Sessions last 8 h. The RustFS root key stays as break-glass.
 
-`pocketid/apply.py` uses `STATIC_API_KEY` (Secret `pocket-id-env`, admin rights; keep it out of shared places). `./apply.py --login-link kyle` prints a 24 h
-one-time link that signs the user in and offers the passkey enrolment; `./apply.py --rotate rustfs-console` mints a new client secret (then
-`kubectl -n common rollout restart sts/rustfs`). Add another app = a client entry in `spec.json`.
-Verified end to end with a throw-away user: SSO button -> Pocket ID -> console as `consoleAdmin`.
+`casdoor/apply.py` logs in as `built-in/admin` (password: Secret `casdoor-env`, key `initAdminPassword`; change it in the UI if you prefer, then the script needs
+the new one in that Secret). User `kyle` (hongkynguyen156@gmail.com, role `consoleAdmin`) has a random initial password in `~/casdoor-kyle-password.txt`; sign in to
+`https://auth.homelab.kyng.io.vn/` and enrol a passkey (profile -> WebAuthn), then use the WebAuthn tab on the login page. Add another app = an entry in `spec.json`.
+Verified end to end with the password login: console -> Casdoor -> console as `kyle`. Not verified: passkey enrolment/login (needs a real authenticator).
 
 ## DBX (database workbench)
 
