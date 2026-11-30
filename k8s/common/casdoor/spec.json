@@ -32,7 +32,9 @@
       "name": "rustfs-console",
       "displayName": "RustFS",
       "redirectUris": [
-        "https://rustfs.homelab.kyng.io.vn/rustfs/admin/v3/oidc/callback/default"
+        "https://rustfs.homelab.kyng.io.vn/rustfs/admin/v3/oidc/callback/default",
+        "https://rustfs.homelab.kyng.io.vn/rustfs/console/auth/login",
+        "https://rustfs.homelab.kyng.io.vn/rustfs/console/auth/login/"
       ],
       "homepageUrl": "https://rustfs.homelab.kyng.io.vn/rustfs/console/",
       "secret": {
