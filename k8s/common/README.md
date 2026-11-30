@@ -71,11 +71,12 @@ ever rotated, rerun `scripts/sync-k8s-oidc.sh`. Clients that cannot do web ident
 
 ## Console SSO and passkeys
 
-Console login goes to Casdoor (application `rustfs-console` in organization `homelab`, PKCE S256, database on the shared Postgres). Two organizations:
-`homelab` (user `kyle`, role `consoleAdmin`; the RustFS console login) and `built-in` (Casdoor's own admin organization; user `kyle`, plus the undeletable
-`built-in/admin`, email `admin@example.com`, which you can ignore). Every user of `built-in` is a global Casdoor admin (that is why the organization needed
-*Has privilege consent*), so manage Casdoor as `built-in/kyle` (log in at `https://sso.kyng.io.vn/login`, username `kyle`) and sign in to RustFS as `homelab/kyle` (the SSO button, username `kyle`).
-Initial passwords: `~/casdoor-kyle-homelab-password.txt` and `~/casdoor-kyle-builtin-password.txt`.
+Console login goes to Casdoor (application `rustfs-console`, PKCE S256, database on the shared Postgres). There is one organization: `built-in`, display name
+**Homelab**. It has to be `built-in`: Casdoor hardcodes that name as the root organization, and only its users are global admins who can manage Casdoor itself (an
+organization of another name can never be root). So every user here can sign in to all applications (`rustfs-console`, `9router`) *and* open the Casdoor admin UI. Users:
+`built-in/kyle` (role `consoleAdmin`; the account you use) and the undeletable `built-in/admin` (email `admin@example.com`, unused). Log in with just `kyle`.
+Adding another person needs *Has privilege consent* on the organization (enabled) and makes them a global admin too; RustFS limits by role, 9router checks nothing.
+Password of `built-in/kyle`: initial one in `~/casdoor-kyle-builtin-password.txt` (change it in the UI).
 The issuer is Casdoor's fixed `origin` (`https://sso.kyng.io.vn`), so RustFS discovers it over that public name (allowlisted in `RUSTFS_OUTBOUND_ALLOW_ORIGINS`; it works
 from pods over the internet). It is also the WebAuthn RP ID, so passkeys only work on that name (moved from auth.homelab.kyng.io.vn on 2026-11-30; no passkey existed yet, so none were lost). Casdoor is public on purpose (it is the identity provider): its login has a 5-failure / 15 min lockout, so use passkeys and strong passwords. The DNS record is in the `cloudflare` repo, the ingress rule in the host `~/.cloudflared/config.yml`; Cloudflare blocks the default Python user agent (error 1010), so `apply.py` sends its own.
 Roles are named after RustFS policies (`consoleAdmin`, `readwrite`, `readonly`) and arrive as the flat `roles` claim (the application uses token format
@@ -85,14 +86,14 @@ JWT-Custom with a `roles` attribute). Sessions last 8 h. The RustFS root key sta
 Enrol a passkey in `https://sso.kyng.io.vn/account` (WebAuthn credentials -> Add), then use the WebAuthn tab on the login page.
 Storage provider `rustfs` (type MinIO = S3 with path-style, bucket `casdoor-files`, key `svc-casdoor`, attached to `app-built-in` and `rustfs-console`) is what Face ID and uploads need.
 The URL Casdoor returns for an object is `http://rustfs.common.svc:9000/<key>` (no bucket, in-cluster host), so images are not viewable from a browser through it.
-Verified: RustFS SSO login as `homelab/kyle` (password). Not verified: `built-in/kyle` admin rights and login, passkey enrolment/login.
+Verified: RustFS and 9router SSO login as `built-in/kyle` (password). Not verified: passkey login, `built-in/kyle` opening the Casdoor admin UI.
 
 ## 9router login via Casdoor
 
 9router (Podman quadlet on the host, not in k8s) supports OIDC for its dashboard (and SAML). `9router/apply.py` sets `authMode: both` with issuer `https://sso.kyng.io.vn`,
 client `9router` (Casdoor application in `homelab`, secret in Secret `oidc-9router`): the login page shows *Sign in with Casdoor* next to the password.
 The password stays as break-glass (the initial one in Podman secret `9router_initial_password`). 9router checks no claim or group: whoever Casdoor
-authenticates for the application gets the dashboard. The application lives in its own organization `9router` (user `9router/kyle`, a copy of `homelab/kyle`: same password hash, same Face ID data; the passkey is NOT copied, see below), so other organizations cannot sign in to it. Verified end to end as `9router/kyle` with the `homelab/kyle` password; `homelab/kyle` is not accepted.
+authenticates for the application gets the dashboard. The application is in the single `built-in` organization like RustFS (verified end to end as `built-in/kyle`).
 
 Passkeys are per account, not copyable: Casdoor uses the account id (`owner/name`) as the WebAuthn user handle, and go-webauthn rejects a login whose handle differs from the account's (`userHandle and User ID do not match`), while a discoverable (no username) login looks the credential up across all accounts and would pick the first one. Enrol a separate passkey on each account (`https://sso.kyng.io.vn/account`).
 

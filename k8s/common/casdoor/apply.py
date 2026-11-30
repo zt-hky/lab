@@ -75,6 +75,12 @@ def main():
                 "masterPassword": "", "enableSoftDeletion": False, "isProfilePublic": False, "mfaItems": []}), "add organization")
             print("organization created:", name)
 
+    cur = api.call("GET", f"/api/get-organization?id=admin/{org}")["data"]
+    if cur.get("displayName") != spec["organization"]["displayName"]:
+        cur["displayName"] = spec["organization"]["displayName"]
+        api.ok(api.call("POST", f"/api/update-organization?id=admin/{org}", cur), "update organization")
+        print("organization display name:", cur["displayName"])
+
     for role in spec["roles"]:
         if not api.call("GET", f"/api/get-role?id={org}/{role}").get("data"):
             api.ok(api.call("POST", "/api/add-role", {"owner": org, "name": role, "displayName": role, "isEnabled": True,
