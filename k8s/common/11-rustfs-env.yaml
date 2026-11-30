@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rustfs-env
+  namespace: common
+data:
+  RUSTFS_ADDRESS: ":9000"
+  RUSTFS_CONSOLE_ENABLE: "true"
+  RUSTFS_CONSOLE_ADDRESS: ":9001"
+  RUSTFS_BROWSER_REDIRECT_URL: "https://rustfs.homelab.kyng.io.vn"
+  RUSTFS_CONSOLE_OIDC_SESSION_DURATION: "28800"
+  # Discovery over the in-cluster HTTP Services (private origins must be allowlisted, HTTP must be allowed explicitly).
+  RUSTFS_IDENTITY_OPENID_ALLOW_INSECURE_TRANSPORT: "true"
+  RUSTFS_OUTBOUND_ALLOW_ORIGINS: "http://keycloak.common.svc:8080,http://k8s-oidc.common.svc.cluster.local"
+
+  # Console SSO: Keycloak realm homelab (passkeys). Client secret: Secret rustfs-oidc.
+  # Keycloak groups named after RustFS policies (consoleAdmin, readwrite, readonly) become the console's permissions.
+  RUSTFS_IDENTITY_OPENID_ENABLE: "on"
+  RUSTFS_IDENTITY_OPENID_CONFIG_URL: "http://keycloak.common.svc:8080/realms/homelab"
+  RUSTFS_IDENTITY_OPENID_ISSUER: "https://keycloak.homelab.kyng.io.vn/realms/homelab"
+  RUSTFS_IDENTITY_OPENID_CLIENT_ID: "rustfs-console"
+  RUSTFS_IDENTITY_OPENID_SCOPES: "openid,profile,email"
+  RUSTFS_IDENTITY_OPENID_REDIRECT_URI: "https://rustfs.homelab.kyng.io.vn/rustfs/admin/v3/oidc/callback/default"
+  RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC: "off"
+  RUSTFS_IDENTITY_OPENID_DISPLAY_NAME: "Homelab SSO (passkey)"
+  RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM: "groups"
+  RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM: "email"
+  RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM: "preferred_username"
+
+  # STS for pods: AssumeRoleWithWebIdentity with a projected ServiceAccount token whose audience is the provider's client_id.
+  # One hidden provider per workload identity; ROLE_POLICY pins the bucket-scoped policy of that service (iam/services.json).
+  RUSTFS_IDENTITY_OPENID_ENABLE_noticleanup: "on"
+  RUSTFS_IDENTITY_OPENID_CONFIG_URL_noticleanup: "http://k8s-oidc.common.svc.cluster.local"
+  RUSTFS_IDENTITY_OPENID_ISSUER_noticleanup: "https://kubernetes.default.svc.cluster.local"
+  RUSTFS_IDENTITY_OPENID_CLIENT_ID_noticleanup: "rustfs-noti-cleanup"
+  RUSTFS_IDENTITY_OPENID_ROLE_POLICY_noticleanup: "svc-noti-cleanup"
+  RUSTFS_IDENTITY_OPENID_HIDE_FROM_UI_noticleanup: "on"

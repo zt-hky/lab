@@ -1,0 +1,78 @@
+# Homelab `common` namespace
+
+Shared services of the k3s node pc01. One RustFS for every service that needs object storage, plus the SSO it uses.
+
+| What | Where |
+|---|---|
+| RustFS S3 API | in cluster `http://rustfs.common.svc:9000`; host `127.0.0.1:30950` (NodePort `rustfs-host`, for Podman/cloudflared); WARP `https://rustfs-s3.homelab.kyng.io.vn` |
+| RustFS console | `https://rustfs.homelab.kyng.io.vn/rustfs/console/` (WARP only, SSO) |
+| Keycloak (SSO, passkeys) | `https://keycloak.homelab.kyng.io.vn` (WARP only), realm `homelab` |
+
+WARP-only publishing comes from `homelab-gateway` (it watches Services; no change needed here).
+
+## Files
+
+```
+00-namespace.yaml  10-rustfs.yaml  11-rustfs-env.yaml  12-k8s-oidc.yaml
+20-keycloak.yaml   21-keycloak-realm-job.yaml
+scripts/bootstrap-secrets.sh   random secrets, created once (rustfs-root, keycloak-*, rustfs-oidc)
+scripts/sync-k8s-oidc.sh       copy the API server's OIDC discovery + JWKS into ConfigMap k8s-oidc
+iam/services.json + apply.py   buckets, per-service policies/users, Secrets in the consumer namespaces
+cutover/{dms,noti}.py          the one-off migrations (kept as a record; do not rerun)
+```
+
+Fresh install: `kubectl apply -f 00-namespace.yaml`, `scripts/bootstrap-secrets.sh`, `scripts/sync-k8s-oidc.sh`, apply the rest in
+file order (rerun 21 after Keycloak is Ready), then `iam/apply.py` (needs `rc` with alias `common` = root credentials from
+Secret `rustfs-root`, e.g. `rc alias set common http://127.0.0.1:30950 rustfs-root "$(kubectl -n common get secret rustfs-root -o jsonpath='{.data.RUSTFS_SECRET_KEY}' | base64 -d)"`).
+
+## Who can touch what (`iam/services.json`)
+
+Nobody uses the root key. One IAM user + policy `svc-<service>` per service, limited to bucket (and prefix) and to read or read/write:
+
+| Service | Buckets | Credential delivery |
+|---|---|---|
+| `dms-app` (control-plane, worker, seed) | `dms-local` rw, `lake` rw + S3 Tables admin | Secret `dms/rustfs-dms-app` |
+| `dms-athena` (athena shim) | `lake` rw, table metadata read | Secret `dms/rustfs-dms-athena` |
+| `dms-trino` | `lake` read, `lake/athena-results/` rw, table metadata read | Secret `dms/rustfs-dms-trino` |
+| `noti-app` | `non-prod-uat-{bronze,gold,operations}-123456789012-ap-southeast-1` rw | Secret `noti/rustfs-noti-app` |
+| `noti-cleanup` (CronJob) | `…-operations-…` prefixes `noti/runs/`, `noti/athena/`, `athena-results/` | **STS only** (no user, no key; see below) |
+| `lobehub` (Podman) | `lobehub-files` rw (+ anonymous read, CORS set on the bucket) | `~/lobehub/.env`, copy in `~/.rustfs-keys/lobehub` |
+
+Secrets hold `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`. `apply.py` is idempotent and keeps existing keys;
+to rotate, delete the Secret (or `~/.rustfs-keys/<service>`) and rerun it. New service: add an entry, run `apply.py`, mount the Secret.
+`lake` is an S3 Tables bucket: object reads/writes under a table also need the `admin:*Table*` actions, which is why trino/athena
+get `GetTableMetadata` (without it Trino fails with "Error accessing metadata file").
+
+## STS for pods (no stored secret)
+
+RustFS validates Kubernetes ServiceAccount tokens (`AssumeRoleWithWebIdentity`) through the static `k8s-oidc` discovery copy. One hidden OIDC
+provider per identity in `11-rustfs-env.yaml` (`RUSTFS_IDENTITY_OPENID_*_<id>`): its `CLIENT_ID` is the token audience, `ROLE_POLICY` the
+policy the session gets. Live today: `noticleanup` (audience `rustfs-noti-cleanup`, policy `svc-noti-cleanup`), used by CronJob
+`noti/s3-cleanup`. Pod side (boto3/AWS SDK pick it up by themselves):
+
+```yaml
+env: [AWS_ENDPOINT_URL_S3=http://rustfs.common.svc:9000, AWS_ENDPOINT_URL_STS=http://rustfs.common.svc:9000,
+      AWS_ROLE_ARN=arn:aws:iam::rustfs:role/<anything>, AWS_WEB_IDENTITY_TOKEN_FILE=/var/run/secrets/rustfs/token]
+volumes: [{name: rustfs-token, projected: {sources: [{serviceAccountToken: {audience: rustfs-noti-cleanup, expirationSeconds: 3600, path: token}}]}}]
+```
+
+Limit: RustFS maps by audience only (a Kubernetes token has no flat claim for a policy name), so any pod that can mint a token with that audience gets
+that policy. Keep audiences unguessable per sensitive service and do not grant STS identities broad policies. If the API server's SA signing key is
+ever rotated, rerun `scripts/sync-k8s-oidc.sh`. Clients that cannot do web identity (Trino, PyIceberg, LobeHub) use the static keys above.
+
+## Console SSO and passkeys
+
+Console login goes to Keycloak (realm `homelab`, client `rustfs-console`, PKCE S256). Keycloak groups named after RustFS policies
+(`consoleAdmin`, `readwrite`, `readonly`) arrive as the flat `groups` claim and become the console permissions; add a person = create the user and put
+them in a group. Sessions last 8 h (`RUSTFS_CONSOLE_OIDC_SESSION_DURATION`). The root key still works for break-glass.
+
+Passkeys: the realm has WebAuthn passwordless with user verification required and passkeys enabled (RP ID `keycloak.homelab.kyng.io.vn`, so passkeys
+only work on that name, over WARP). User `kyle` (hongkynguyen156@gmail.com, group `consoleAdmin`) has a random initial password in
+`~/keycloak-initial-password.txt` and the required action *register passkey*: first login at the console (or `…/realms/homelab/account/`) forces the
+passkey enrollment. Afterwards remove the password (Keycloak admin → Users → kyle → Credentials → delete password) to make it passkey-only.
+Keycloak admin (master realm): user `kcadmin`, password in Secret `keycloak-admin`; keep a second passkey or the admin as recovery.
+
+## Leftovers to delete once you are happy
+
+Old data is kept for rollback: PVCs `dms/data-rustfs-dms-0`, `dms/data-rustfs-lake-0`, `noti/data-s3-0` (reclaim policy Delete: removing the PVC removes the data)
+and Podman volume `lobehub_rustfs-data`. `lab/spark-parquet-minio` is a self-contained MinIO experiment (own docker-compose); not part of this.

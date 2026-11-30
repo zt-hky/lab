@@ -1,0 +1,124 @@
+{
+  "buckets": [
+    "lake",
+    "dms-local",
+    "lobehub-files",
+    "non-prod-uat-bronze-123456789012-ap-southeast-1",
+    "non-prod-uat-gold-123456789012-ap-southeast-1",
+    "non-prod-uat-operations-123456789012-ap-southeast-1"
+  ],
+  "services": {
+    "dms-app": {
+      "note": "dms control-plane, worker, seed Job",
+      "secrets": [
+        {
+          "namespace": "dms",
+          "name": "rustfs-dms-app"
+        }
+      ],
+      "grants": [
+        {
+          "bucket": "dms-local",
+          "mode": "rw"
+        },
+        {
+          "bucket": "lake",
+          "mode": "rw",
+          "tables": "rw"
+        }
+      ]
+    },
+    "dms-athena": {
+      "note": "dms athena shim: reads tables, writes query results",
+      "secrets": [
+        {
+          "namespace": "dms",
+          "name": "rustfs-dms-athena"
+        }
+      ],
+      "grants": [
+        {
+          "bucket": "lake",
+          "mode": "rw",
+          "tables": "ro"
+        }
+      ]
+    },
+    "dms-trino": {
+      "note": "dms trino: reads the lake, writes only athena-results",
+      "secrets": [
+        {
+          "namespace": "dms",
+          "name": "rustfs-dms-trino"
+        }
+      ],
+      "grants": [
+        {
+          "bucket": "lake",
+          "mode": "ro",
+          "tables": "ro"
+        },
+        {
+          "bucket": "lake",
+          "prefix": "athena-results/",
+          "mode": "rw"
+        }
+      ]
+    },
+    "noti-app": {
+      "note": "noti web, worker, runner, athena shim",
+      "secrets": [
+        {
+          "namespace": "noti",
+          "name": "rustfs-noti-app"
+        }
+      ],
+      "grants": [
+        {
+          "bucket": "non-prod-uat-bronze-123456789012-ap-southeast-1",
+          "mode": "rw"
+        },
+        {
+          "bucket": "non-prod-uat-gold-123456789012-ap-southeast-1",
+          "mode": "rw"
+        },
+        {
+          "bucket": "non-prod-uat-operations-123456789012-ap-southeast-1",
+          "mode": "rw"
+        }
+      ]
+    },
+    "noti-cleanup": {
+      "note": "noti s3-cleanup CronJob: prunes old runs; STS only (ServiceAccount token, provider noticleanup), no static key",
+      "secrets": [],
+      "grants": [
+        {
+          "bucket": "non-prod-uat-operations-123456789012-ap-southeast-1",
+          "prefix": "noti/runs/",
+          "mode": "rw"
+        },
+        {
+          "bucket": "non-prod-uat-operations-123456789012-ap-southeast-1",
+          "prefix": "noti/athena/",
+          "mode": "rw"
+        },
+        {
+          "bucket": "non-prod-uat-operations-123456789012-ap-southeast-1",
+          "prefix": "athena-results/",
+          "mode": "rw"
+        }
+      ],
+      "stsOnly": true
+    },
+    "lobehub": {
+      "note": "LobeHub on Podman (outside k8s): uploads and presigned reads of its own bucket",
+      "secrets": [],
+      "grants": [
+        {
+          "bucket": "lobehub-files",
+          "mode": "rw"
+        }
+      ]
+    }
+  }
+}
