@@ -1,0 +1,80 @@
+# DBX: web SQL workbench for the homelab databases (Postgres, Trino). One admin password (Secret dbx-admin); connections,
+# the Trino JDBC driver and the 9router AI assistant are provisioned by dbx/apply.py.
+# WARP-only URL https://dbx.homelab.kyng.io.vn (homelab-gateway publishes it from this Service).
+apiVersion: v1
+kind: Service
+metadata:
+  name: dbx
+  namespace: common
+  annotations:
+    homelab.kyng.io.vn/title: DBX
+    homelab.kyng.io.vn/description: SQL workbench for Postgres and Trino, with an AI assistant
+spec:
+  selector:
+    app: dbx
+  ports:
+    - name: http
+      port: 4224
+      targetPort: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dbx-data
+  namespace: common
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dbx
+  namespace: common
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: dbx
+  template:
+    metadata:
+      labels:
+        app: dbx
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: dbx
+          image: docker.io/t8y2/dbx:0.6.76
+          envFrom:
+            - secretRef:
+                name: dbx-admin
+          env:
+            - {name: DBX_WEB_CAPTCHA, value: "off"}   # WARP-only; the failure lockout still applies
+            - {name: JAVA_TOOL_OPTIONS, value: "-XX:-UseBASE64Intrinsics"}
+          ports:
+            - name: http
+              containerPort: 4224
+          startupProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /api/auth/check, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /api/auth/check, port: http}
+            periodSeconds: 20
+            failureThreshold: 6
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: dbx-data

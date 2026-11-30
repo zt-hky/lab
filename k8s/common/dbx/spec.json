@@ -1,0 +1,21 @@
+{
+  "url": "https://dbx.homelab.kyng.io.vn",
+  "drivers": ["trino"],
+  "connections": [
+    {"id": "dms-postgres", "name": "dms / Postgres", "note": "dms namespace, read-only role dbx_reader, every database of the server",
+     "db_type": "postgres", "host": "db.dms.svc", "port": 5432, "username": "dbx_reader", "database": "dms_integration",
+     "password_from": {"namespace": "common", "name": "dbx-readers", "key": "POSTGRES_READER_PASSWORD"}, "color": "blue"},
+    {"id": "dms-trino", "name": "dms / Trino", "note": "catalogs hive (Parquet on RustFS) and iceberg (migration tables); no authentication, any user name",
+     "db_type": "trino", "host": "trino.dms.svc", "port": 8080, "username": "dbx", "database": "iceberg", "color": "purple"},
+    {"id": "noti-postgres", "name": "noti / Postgres (scaled to 0)", "note": "noti namespace, read-only role dbx_reader; works when noti is scaled up",
+     "db_type": "postgres", "host": "postgres.noti.svc", "port": 5432, "username": "dbx_reader", "database": "noti",
+     "password_from": {"namespace": "common", "name": "dbx-readers", "key": "POSTGRES_READER_PASSWORD"}, "color": "blue"},
+    {"id": "noti-trino", "name": "noti / Trino (scaled to 0)", "note": "noti namespace; works when noti is scaled up",
+     "db_type": "trino", "host": "trino.noti.svc", "port": 8080, "username": "dbx", "database": "hive", "color": "purple"}
+  ],
+  "ai": {
+    "id": "9router", "name": "9router (dbx-homelab key)", "provider": "openai-compatible",
+    "endpoint": "https://9router.kyng.io.vn/v1", "model": "ag/claude-sonnet-4-6",
+    "api_key_from": {"namespace": "common", "name": "dbx-9router", "key": "api_key"}
+  }
+}

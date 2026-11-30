@@ -7,17 +7,19 @@ Shared services of the k3s node pc01. One RustFS for every service that needs ob
 | RustFS S3 API | in cluster `http://rustfs.common.svc:9000`; host `127.0.0.1:30950` (NodePort `rustfs-host`, for Podman/cloudflared); WARP `https://rustfs-s3.homelab.kyng.io.vn` |
 | RustFS console | `https://rustfs.homelab.kyng.io.vn/rustfs/console/` (WARP only, SSO) |
 | Pocket ID (SSO, passkeys) | `https://auth.homelab.kyng.io.vn` (WARP only) |
+| DBX (SQL workbench) | `https://dbx.homelab.kyng.io.vn` (WARP only), admin password in `~/dbx-password.txt` |
 
 WARP-only publishing comes from `homelab-gateway` (it watches Services; no change needed here).
 
 ## Files
 
 ```
-00-namespace.yaml  10-rustfs.yaml  11-rustfs-env.yaml  12-k8s-oidc.yaml  20-pocket-id.yaml
+00-namespace.yaml  10-rustfs.yaml  11-rustfs-env.yaml  12-k8s-oidc.yaml  20-pocket-id.yaml  30-dbx.yaml
 scripts/bootstrap-secrets.sh   random secrets, created once (rustfs-root, pocket-id-env)
 scripts/sync-k8s-oidc.sh       copy the API server's OIDC discovery + JWKS into ConfigMap k8s-oidc
 iam/services.json + apply.py   buckets, per-service policies/users, Secrets in the consumer namespaces
 pocketid/spec.json + apply.py  Pocket ID groups, users, OIDC clients (secret -> Kubernetes Secret)
+dbx/spec.json + apply.py       DBX Trino driver, saved connections, 9router AI config
 cutover/{dms,noti}.py          the one-off migrations (kept as a record; do not rerun)
 ```
 
@@ -73,6 +75,23 @@ The RustFS root key stays as break-glass.
 one-time link that signs the user in and offers the passkey enrolment; `./apply.py --rotate rustfs-console` mints a new client secret (then
 `kubectl -n common rollout restart sts/rustfs`). Add another app = a client entry in `spec.json`.
 Verified end to end with a throw-away user: SSO button -> Pocket ID -> console as `consoleAdmin`.
+
+## DBX (database workbench)
+
+One admin login (DBX has a single password: Secret `dbx-admin`, copy in `~/dbx-password.txt`; no SSO). Connections are saved server-side by `dbx/apply.py`
+(upsert by id, so ones you add in the UI stay): `dms / Postgres` (every database of the server), `dms / Trino` (all catalogs: hive, iceberg, system, ...),
+and the same two for noti, which show as failing while noti is scaled to 0. Postgres is read-only on purpose: role `dbx_reader`
+(`pg_read_all_data`, `pg_read_all_settings`, `pg_monitor`; password in Secret `dbx-readers`, created in `dms/db-0` and `noti/postgres-0` with
+`CREATE ROLE dbx_reader LOGIN` + `GRANT ...`); a `CREATE TABLE` is refused with *permission denied for schema public*. Trino has no authentication, so
+anyone with DBX can write to catalogs that allow it (hive, iceberg): that is the Trino config, not DBX. The Trino JDBC driver is installed by the script
+(it needs internet once, then lives on the PVC).
+
+AI assistant: provider `9router` (OpenAI-compatible, `https://9router.kyng.io.vn/v1`, default model `ag/claude-sonnet-4-6`) with its own 9router API key `dbx-homelab`
+(Secret `dbx-9router`; revoke or rotate it in the 9router dashboard, then update the Secret and rerun `apply.py`). The public URL is used because the Podman-only
+9router listens on host loopback, which pods cannot reach. Upstream model availability on 9router varies (some `ag/` and `gc/` models answered 404/403 today);
+change the model in `dbx/spec.json` or in the DBX AI settings.
+
+Not covered: LobeHub's Postgres (ParadeDB in Podman, not published outside its network).
 
 ## Leftovers to delete once you are happy
 
