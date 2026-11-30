@@ -42,6 +42,19 @@
         "name": "rustfs-oidc",
         "key": "RUSTFS_IDENTITY_OPENID_CLIENT_SECRET"
       }
+    },
+    {
+      "name": "9router",
+      "displayName": "9router",
+      "redirectUris": [
+        "https://9router.kyng.io.vn/api/auth/oidc/callback"
+      ],
+      "homepageUrl": "https://9router.kyng.io.vn/dashboard",
+      "secret": {
+        "namespace": "common",
+        "name": "oidc-9router",
+        "key": "client_secret"
+      }
     }
   ],
   "storage": {

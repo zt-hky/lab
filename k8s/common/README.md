@@ -87,6 +87,13 @@ Storage provider `rustfs` (type MinIO = S3 with path-style, bucket `casdoor-file
 The URL Casdoor returns for an object is `http://rustfs.common.svc:9000/<key>` (no bucket, in-cluster host), so images are not viewable from a browser through it.
 Verified: RustFS SSO login as `homelab/kyle` (password). Not verified: `built-in/kyle` admin rights and login, passkey enrolment/login.
 
+## 9router login via Casdoor
+
+9router (Podman quadlet on the host, not in k8s) supports OIDC for its dashboard (and SAML). `9router/apply.py` sets `authMode: both` with issuer `https://sso.kyng.io.vn`,
+client `9router` (Casdoor application in `homelab`, secret in Secret `oidc-9router`): the login page shows *Sign in with Casdoor* next to the password.
+The password stays as break-glass (the initial one in Podman secret `9router_initial_password`). 9router checks no claim or group: whoever Casdoor
+authenticates for the application gets the dashboard, so keep the `homelab` organization limited to people you trust. Verified end to end as `homelab/kyle`.
+
 ## DBX (database workbench)
 
 One admin login (DBX has a single password: Secret `dbx-admin`, copy in `~/dbx-password.txt`; no SSO). Connections are saved server-side by `dbx/apply.py`
