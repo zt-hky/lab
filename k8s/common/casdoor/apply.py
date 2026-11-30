@@ -99,22 +99,31 @@ def main():
         k8s_put(app["secret"], secret)
         print(f"application {app['name']}: client_id {app['name']}, secret in {app['secret']['namespace']}/{app['secret']['name']}")
 
+    if any(u.get("organization") == "built-in" for u in spec["users"]):
+        # every user of built-in is a global Casdoor admin; adding one needs the organization's privilege consent
+        bi = api.call("GET", "/api/get-organization?id=admin/built-in")["data"]
+        if not bi.get("hasPrivilegeConsent"):
+            bi["hasPrivilegeConsent"] = True
+            api.ok(api.call("POST", "/api/update-organization?id=admin/built-in", bi), "privilege consent")
+            print("built-in: privilege consent enabled")
+
     for u in spec["users"]:
+        uorg = u.get("organization", org)
         path = Path(os.path.expanduser(u["password_file"]))
-        existing = api.call("GET", f"/api/get-user?id={org}/{u['name']}").get("data")
+        existing = api.call("GET", f"/api/get-user?id={uorg}/{u['name']}").get("data")
         if existing and (existing.get("email") != u["email"] or existing.get("displayName") != u["displayName"]):
             existing["email"], existing["displayName"] = u["email"], u["displayName"]
-            api.ok(api.call("POST", f"/api/update-user?id={org}/{u['name']}", existing), "update user")
+            api.ok(api.call("POST", f"/api/update-user?id={uorg}/{u['name']}", existing), "update user")
             print("user updated:", u["name"])
         if not existing:
             pw = rand(24)
             path.write_text(pw + "\n"); path.chmod(0o600)
             api.ok(api.call("POST", "/api/add-user", {
-                "owner": org, "name": u["name"], "displayName": u["displayName"], "email": u["email"], "password": pw,
+                "owner": uorg, "name": u["name"], "displayName": u["displayName"], "email": u["email"], "password": pw,
                 "type": "normal-user", "signupApplication": "", "isAdmin": False, "isForbidden": False, "emailVerified": True,
                 "properties": {}}), "add user")
             print("user created:", u["name"], "- initial password in", path)
-        for role in spec["roles"]:
+        for role in spec["roles"] if uorg == org else []:
             r = api.call("GET", f"/api/get-role?id={org}/{role}")["data"]
             members = set(r.get("users") or []); me = f"{org}/{u['name']}"
             want = role in u.get("roles", [])
