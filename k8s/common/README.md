@@ -96,6 +96,9 @@ authenticates for the application gets the dashboard. The application lives in i
 
 Passkeys are per account, not copyable: Casdoor uses the account id (`owner/name`) as the WebAuthn user handle, and go-webauthn rejects a login whose handle differs from the account's (`userHandle and User ID do not match`), while a discoverable (no username) login looks the credential up across all accounts and would pick the first one. Enrol a separate passkey on each account (`https://sso.kyng.io.vn/account`).
 
+Known 9router bug: choosing "OIDC only" in its dashboard stores `authMode: sso`, which its OIDC code rejects (`/login?error=oidc_not_configured`). Use *Both*, or set
+`authMode` to `oidc` directly (recipe in `9router/apply.py`; hit on 2026-11-30 and fixed that way, DB backup `data.sqlite.bak-before-authmode` in the 9router data dir).
+
 ## DBX (database workbench)
 
 One admin login (DBX has a single password: Secret `dbx-admin`, copy in `~/dbx-password.txt`; no SSO). Connections are saved server-side by `dbx/apply.py`
