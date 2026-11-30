@@ -1,28 +1,28 @@
 # Homelab `common` namespace
 
-Shared services of the k3s node pc01. One RustFS for every service that needs object storage, plus the SSO it uses.
+Shared services of the k3s node pc01. One RustFS for every service that needs object storage, plus the SSO (Pocket ID) it uses.
 
 | What | Where |
 |---|---|
 | RustFS S3 API | in cluster `http://rustfs.common.svc:9000`; host `127.0.0.1:30950` (NodePort `rustfs-host`, for Podman/cloudflared); WARP `https://rustfs-s3.homelab.kyng.io.vn` |
 | RustFS console | `https://rustfs.homelab.kyng.io.vn/rustfs/console/` (WARP only, SSO) |
-| Keycloak (SSO, passkeys) | `https://keycloak.homelab.kyng.io.vn` (WARP only), realm `homelab` |
+| Pocket ID (SSO, passkeys) | `https://auth.homelab.kyng.io.vn` (WARP only) |
 
 WARP-only publishing comes from `homelab-gateway` (it watches Services; no change needed here).
 
 ## Files
 
 ```
-00-namespace.yaml  10-rustfs.yaml  11-rustfs-env.yaml  12-k8s-oidc.yaml
-20-keycloak.yaml   21-keycloak-realm-job.yaml
-scripts/bootstrap-secrets.sh   random secrets, created once (rustfs-root, keycloak-*, rustfs-oidc)
+00-namespace.yaml  10-rustfs.yaml  11-rustfs-env.yaml  12-k8s-oidc.yaml  20-pocket-id.yaml
+scripts/bootstrap-secrets.sh   random secrets, created once (rustfs-root, pocket-id-env)
 scripts/sync-k8s-oidc.sh       copy the API server's OIDC discovery + JWKS into ConfigMap k8s-oidc
 iam/services.json + apply.py   buckets, per-service policies/users, Secrets in the consumer namespaces
+pocketid/spec.json + apply.py  Pocket ID groups, users, OIDC clients (secret -> Kubernetes Secret)
 cutover/{dms,noti}.py          the one-off migrations (kept as a record; do not rerun)
 ```
 
 Fresh install: `kubectl apply -f 00-namespace.yaml`, `scripts/bootstrap-secrets.sh`, `scripts/sync-k8s-oidc.sh`, apply the rest in
-file order (rerun 21 after Keycloak is Ready), then `iam/apply.py` (needs `rc` with alias `common` = root credentials from
+file order, then `pocketid/apply.py` and `iam/apply.py` (needs `rc` with alias `common` = root credentials from
 Secret `rustfs-root`, e.g. `rc alias set common http://127.0.0.1:30950 rustfs-root "$(kubectl -n common get secret rustfs-root -o jsonpath='{.data.RUSTFS_SECRET_KEY}' | base64 -d)"`).
 
 ## Who can touch what (`iam/services.json`)
@@ -62,15 +62,17 @@ ever rotated, rerun `scripts/sync-k8s-oidc.sh`. Clients that cannot do web ident
 
 ## Console SSO and passkeys
 
-Console login goes to Keycloak (realm `homelab`, client `rustfs-console`, PKCE S256). Keycloak groups named after RustFS policies
-(`consoleAdmin`, `readwrite`, `readonly`) arrive as the flat `groups` claim and become the console permissions; add a person = create the user and put
-them in a group. Sessions last 8 h (`RUSTFS_CONSOLE_OIDC_SESSION_DURATION`). The root key still works for break-glass.
+Console login goes to Pocket ID (passkey-only OIDC provider, SQLite on PVC `pocket-id-data`). RustFS reads its discovery over the Service name
+(`http://pocket-id.common.svc:1411`, token/JWKS endpoints too via `INTERNAL_APP_URL`) while browsers use `https://auth.homelab.kyng.io.vn`, which is also
+the WebAuthn RP ID, so passkeys only work on that name, over WARP. Client `rustfs-console` (its id is the literal `rustfs-console`, what RustFS sends as `client_id`)
+is created by `pocketid/apply.py`; its secret lives in Secret `rustfs-oidc`. Groups are named after RustFS policies (`consoleAdmin`, `readwrite`, `readonly`)
+and arrive as the flat `groups` claim: add a person = create the user in Pocket ID and put them in a group. Sessions last 8 h.
+The RustFS root key stays as break-glass.
 
-Passkeys: the realm has WebAuthn passwordless with user verification required and passkeys enabled (RP ID `keycloak.homelab.kyng.io.vn`, so passkeys
-only work on that name, over WARP). User `kyle` (hongkynguyen156@gmail.com, group `consoleAdmin`) has a random initial password in
-`~/keycloak-initial-password.txt` and the required action *register passkey*: first login at the console (or `…/realms/homelab/account/`) forces the
-passkey enrollment. Afterwards remove the password (Keycloak admin → Users → kyle → Credentials → delete password) to make it passkey-only.
-Keycloak admin (master realm): user `kcadmin`, password in Secret `keycloak-admin`; keep a second passkey or the admin as recovery.
+`pocketid/apply.py` uses `STATIC_API_KEY` (Secret `pocket-id-env`, admin rights; keep it out of shared places). `./apply.py --login-link kyle` prints a 24 h
+one-time link that signs the user in and offers the passkey enrolment; `./apply.py --rotate rustfs-console` mints a new client secret (then
+`kubectl -n common rollout restart sts/rustfs`). Add another app = a client entry in `spec.json`.
+Verified end to end with a throw-away user: SSO button -> Pocket ID -> console as `consoleAdmin`.
 
 ## Leftovers to delete once you are happy
 

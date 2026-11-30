@@ -11,18 +11,19 @@ data:
   RUSTFS_CONSOLE_OIDC_SESSION_DURATION: "28800"
   # Discovery over the in-cluster HTTP Services (private origins must be allowlisted, HTTP must be allowed explicitly).
   RUSTFS_IDENTITY_OPENID_ALLOW_INSECURE_TRANSPORT: "true"
-  RUSTFS_OUTBOUND_ALLOW_ORIGINS: "http://keycloak.common.svc:8080,http://k8s-oidc.common.svc.cluster.local"
+  RUSTFS_OUTBOUND_ALLOW_ORIGINS: "http://pocket-id.common.svc:1411,http://k8s-oidc.common.svc.cluster.local"
 
-  # Console SSO: Keycloak realm homelab (passkeys). Client secret: Secret rustfs-oidc.
-  # Keycloak groups named after RustFS policies (consoleAdmin, readwrite, readonly) become the console's permissions.
+  # Console SSO: Pocket ID (passkeys), client rustfs-console (pocketid/apply.py), secret in Secret rustfs-oidc.
+  # Pocket ID groups named after RustFS policies (consoleAdmin, readwrite, readonly) arrive as the flat `groups` claim
+  # and become the console's permissions.
   RUSTFS_IDENTITY_OPENID_ENABLE: "on"
-  RUSTFS_IDENTITY_OPENID_CONFIG_URL: "http://keycloak.common.svc:8080/realms/homelab"
-  RUSTFS_IDENTITY_OPENID_ISSUER: "https://keycloak.homelab.kyng.io.vn/realms/homelab"
+  RUSTFS_IDENTITY_OPENID_CONFIG_URL: "http://pocket-id.common.svc:1411"
+  RUSTFS_IDENTITY_OPENID_ISSUER: "https://auth.homelab.kyng.io.vn"
   RUSTFS_IDENTITY_OPENID_CLIENT_ID: "rustfs-console"
-  RUSTFS_IDENTITY_OPENID_SCOPES: "openid,profile,email"
+  RUSTFS_IDENTITY_OPENID_SCOPES: "openid,profile,email,groups"
   RUSTFS_IDENTITY_OPENID_REDIRECT_URI: "https://rustfs.homelab.kyng.io.vn/rustfs/admin/v3/oidc/callback/default"
   RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC: "off"
-  RUSTFS_IDENTITY_OPENID_DISPLAY_NAME: "Homelab SSO (passkey)"
+  RUSTFS_IDENTITY_OPENID_DISPLAY_NAME: "Homelab SSO (Pocket ID)"
   RUSTFS_IDENTITY_OPENID_GROUPS_CLAIM: "groups"
   RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM: "email"
   RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM: "preferred_username"
