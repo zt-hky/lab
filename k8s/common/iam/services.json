@@ -5,7 +5,8 @@
     "lobehub-files",
     "non-prod-uat-bronze-123456789012-ap-southeast-1",
     "non-prod-uat-gold-123456789012-ap-southeast-1",
-    "non-prod-uat-operations-123456789012-ap-southeast-1"
+    "non-prod-uat-operations-123456789012-ap-southeast-1",
+    "casdoor-files"
   ],
   "services": {
     "dms-app": {
@@ -116,6 +117,21 @@
       "grants": [
         {
           "bucket": "lobehub-files",
+          "mode": "rw"
+        }
+      ]
+    },
+    "casdoor": {
+      "note": "Casdoor storage provider (Face ID images, avatars); private bucket",
+      "secrets": [
+        {
+          "namespace": "common",
+          "name": "rustfs-casdoor"
+        }
+      ],
+      "grants": [
+        {
+          "bucket": "casdoor-files",
           "mode": "rw"
         }
       ]

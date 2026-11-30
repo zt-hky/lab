@@ -39,6 +39,7 @@ Nobody uses the root key. One IAM user + policy `svc-<service>` per service, lim
 | `dms-trino` | `lake` read, `lake/athena-results/` rw, table metadata read | Secret `dms/rustfs-dms-trino` |
 | `noti-app` | `non-prod-uat-{bronze,gold,operations}-123456789012-ap-southeast-1` rw | Secret `noti/rustfs-noti-app` |
 | `noti-cleanup` (CronJob) | `…-operations-…` prefixes `noti/runs/`, `noti/athena/`, `athena-results/` | **STS only** (no user, no key; see below) |
+| `casdoor` | `casdoor-files` rw (private) | Secret `common/rustfs-casdoor`, used by the Casdoor storage provider `rustfs` |
 | `lobehub` (Podman) | `lobehub-files` rw (+ anonymous read, CORS set on the bucket) | `~/lobehub/.env`, copy in `~/.rustfs-keys/lobehub` |
 
 Secrets hold `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`. `apply.py` is idempotent and keeps existing keys;
@@ -79,6 +80,7 @@ JWT-Custom with a `roles` attribute): add a person = create the user in Casdoor 
 `casdoor/apply.py` logs in as `built-in/admin` (password: Secret `casdoor-env`, key `initAdminPassword`; change it in the UI if you prefer, then the script needs
 the new one in that Secret). User `kyle` (hongkynguyen156@gmail.com, role `consoleAdmin`) has a random initial password in `~/casdoor-kyle-password.txt`; sign in to
 `https://auth.homelab.kyng.io.vn/` and enrol a passkey (profile -> WebAuthn), then use the WebAuthn tab on the login page. Add another app = an entry in `spec.json`.
+Storage provider `rustfs` (type MinIO = S3 with path-style, bucket `casdoor-files`, key `svc-casdoor`, attached to `app-built-in` and `rustfs-console`) is what Face ID and uploads need; a test upload landed in the bucket. The URL Casdoor returns for an object is `http://rustfs.common.svc:9000/<key>` (no bucket in the path, in-cluster host), so images are not viewable from a browser through that link. `casdoor/apply.py` authenticates with the `app-built-in` client credentials read from the database, so it keeps working after the admin password is changed in the UI.
 Verified end to end with the password login: console -> Casdoor -> console as `kyle`. Not verified: passkey enrolment/login (needs a real authenticator).
 
 ## DBX (database workbench)

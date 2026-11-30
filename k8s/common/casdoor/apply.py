@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Idempotent Casdoor provisioning from spec.json: organization, roles, users, OIDC applications (client secret -> Kubernetes Secret).
 
-Logs in as built-in/admin (password: Secret common/casdoor-env initAdminPassword) through the WARP-only URL, so run it on the node or
+Authenticates as the built-in application (client id/secret read from the database) through the WARP-only URL, so run it on the node or
 with WARP on. Roles are named after RustFS policies; the application emits them as the flat `roles` claim of the ID token (JWT-Custom
 format + a token attribute), which is what RustFS maps to policies.
 
   ./apply.py
 """
-import base64, http.cookiejar, json, os, secrets, string, subprocess, sys, urllib.error, urllib.request
+import base64, json, os, secrets, string, subprocess, sys, urllib.error, urllib.request
 from pathlib import Path
 
 ALPHABET = string.ascii_letters + string.digits
@@ -36,17 +36,17 @@ def k8s_put(ref, value):
 
 class Casdoor:
     def __init__(self, url):
+        # Basic auth with the client id/secret of app-built-in (an application of the built-in organization acts as admin), read from the
+        # database: it keeps working after the admin password is changed in the UI.
+        row = sh("kubectl", "-n", "common", "exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "casdoor", "-Atc",
+                 "select client_id || ':' || client_secret from application where name='app-built-in'").strip()
         self.url = url.rstrip("/")
-        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-        pw = k8s_get({"namespace": "common", "name": "casdoor-env", "key": "initAdminPassword"})
-        r = self.call("POST", "/api/login", {"application": "app-built-in", "organization": "built-in", "username": "admin",
-                                              "password": pw, "type": "login", "autoSignin": False})
-        if r.get("status") != "ok":
-            sys.exit(f"admin login failed: {r}")
+        self.auth = "Basic " + base64.b64encode(row.encode()).decode()
+        self.opener = urllib.request.build_opener()
 
     def call(self, method, path, body=None):
         req = urllib.request.Request(self.url + path, method=method, data=None if body is None else json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json"})
+                                     headers={"Content-Type": "application/json", "Authorization": self.auth})
         try:
             with self.opener.open(req, timeout=60) as r:
                 return json.loads(r.read() or b"{}")
@@ -117,6 +117,28 @@ def main():
             if want and me not in members:
                 r["users"] = sorted(members | {me}); api.ok(api.call("POST", f"/api/update-role?id={org}/{role}", r), "update role")
                 print(f"role {role}: + {u['name']}")
+
+    st = spec.get("storage")
+    if st:
+        key = k8s_get({**st["secret"], "key": "AWS_ACCESS_KEY_ID"})
+        sec = k8s_get({**st["secret"], "key": "AWS_SECRET_ACCESS_KEY"})
+        prov = {"owner": "admin", "name": st["name"], "displayName": st["displayName"], "category": "Storage", "type": "MinIO",
+                "clientId": key, "clientSecret": sec, "regionId": st["region"], "bucket": st["bucket"], "endpoint": st["endpoint"],
+                "domain": "", "enableSignAuthnRequest": False}
+        if api.call("GET", f"/api/get-provider?id=admin/{st['name']}").get("data"):
+            api.ok(api.call("POST", f"/api/update-provider?id=admin/{st['name']}", prov), "update provider")
+        else:
+            api.ok(api.call("POST", "/api/add-provider", prov), "add provider")
+            print("storage provider created:", st["name"])
+        for name in st["applications"]:
+            app = api.call("GET", f"/api/get-application?id=admin/{name}")["data"]
+            provs = app.get("providers") or []
+            if not any(p.get("name") == st["name"] for p in provs):
+                provs.append({"name": st["name"], "canSignUp": False, "canSignIn": False, "canUnlink": False, "prompted": False,
+                              "signupGroup": "", "rule": "None"})
+                app["providers"] = provs
+                api.ok(api.call("POST", f"/api/update-application?id=admin/{name}", app), f"attach provider to {name}")
+                print("storage provider attached to", name)
 
 
 main()
