@@ -92,7 +92,9 @@ Verified: RustFS SSO login as `homelab/kyle` (password). Not verified: `built-in
 9router (Podman quadlet on the host, not in k8s) supports OIDC for its dashboard (and SAML). `9router/apply.py` sets `authMode: both` with issuer `https://sso.kyng.io.vn`,
 client `9router` (Casdoor application in `homelab`, secret in Secret `oidc-9router`): the login page shows *Sign in with Casdoor* next to the password.
 The password stays as break-glass (the initial one in Podman secret `9router_initial_password`). 9router checks no claim or group: whoever Casdoor
-authenticates for the application gets the dashboard, so keep the `homelab` organization limited to people you trust. Verified end to end as `homelab/kyle`.
+authenticates for the application gets the dashboard. The application lives in its own organization `9router` (user `9router/kyle`, a copy of `homelab/kyle`: same password hash, same Face ID data; the passkey is NOT copied, see below), so other organizations cannot sign in to it. Verified end to end as `9router/kyle` with the `homelab/kyle` password; `homelab/kyle` is not accepted.
+
+Passkeys are per account, not copyable: Casdoor uses the account id (`owner/name`) as the WebAuthn user handle, and go-webauthn rejects a login whose handle differs from the account's (`userHandle and User ID do not match`), while a discoverable (no username) login looks the credential up across all accounts and would pick the first one. Enrol a separate passkey on each account (`https://sso.kyng.io.vn/account`).
 
 ## DBX (database workbench)
 

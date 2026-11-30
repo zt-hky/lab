@@ -25,6 +25,13 @@
       "displayName": "Kyle",
       "email": "hongkynguyen156@gmail.com",
       "password_file": "~/casdoor-kyle-builtin-password.txt"
+    },
+    {
+      "organization": "9router",
+      "name": "kyle",
+      "displayName": "Kyle",
+      "email": "hongkynguyen156@gmail.com",
+      "password_file": "~/casdoor-kyle-9router-password.txt"
     }
   ],
   "applications": [
@@ -54,7 +61,8 @@
         "namespace": "common",
         "name": "oidc-9router",
         "key": "client_secret"
-      }
+      },
+      "organization": "9router"
     }
   ],
   "storage": {
@@ -71,5 +79,11 @@
       "app-built-in",
       "rustfs-console"
     ]
-  }
+  },
+  "organizations": [
+    {
+      "name": "9router",
+      "displayName": "9router"
+    }
+  ]
 }

@@ -64,12 +64,16 @@ def main():
     api = Casdoor(spec["url"])
     org = spec["organization"]["name"]
 
-    if not api.call("GET", f"/api/get-organization?id=admin/{org}").get("data"):
-        api.ok(api.call("POST", "/api/add-organization", {
-            "owner": "admin", "name": org, "displayName": spec["organization"]["displayName"], "websiteUrl": spec["url"],
-            "passwordType": "bcrypt", "passwordOptions": ["AtLeast6"], "defaultAvatar": "", "tags": [], "languages": ["en"],
-            "masterPassword": "", "enableSoftDeletion": False, "isProfilePublic": False, "mfaItems": []}), "add organization")
-        print("organization created:", org)
+    orgs = {org: spec["organization"]["displayName"]}
+    for extra in spec.get("organizations", []):
+        orgs[extra["name"]] = extra["displayName"]
+    for name, display in orgs.items():
+        if not api.call("GET", f"/api/get-organization?id=admin/{name}").get("data"):
+            api.ok(api.call("POST", "/api/add-organization", {
+                "owner": "admin", "name": name, "displayName": display, "websiteUrl": spec["url"],
+                "passwordType": "bcrypt", "passwordOptions": ["AtLeast6"], "defaultAvatar": "", "tags": [], "languages": ["en"],
+                "masterPassword": "", "enableSoftDeletion": False, "isProfilePublic": False, "mfaItems": []}), "add organization")
+            print("organization created:", name)
 
     for role in spec["roles"]:
         if not api.call("GET", f"/api/get-role?id={org}/{role}").get("data"):
@@ -81,7 +85,7 @@ def main():
         secret = k8s_get(app["secret"]) or rand(40)
         existing = api.call("GET", f"/api/get-application?id=admin/{app['name']}").get("data")
         body = {
-            "owner": "admin", "name": app["name"], "displayName": app["displayName"], "organization": org, "cert": "cert-built-in",
+            "owner": "admin", "name": app["name"], "displayName": app["displayName"], "organization": app.get("organization", org), "cert": "cert-built-in",
             "homepageUrl": app.get("homepageUrl", ""), "clientId": app["name"], "clientSecret": secret,
             "redirectUris": app["redirectUris"], "grantTypes": ["authorization_code", "refresh_token"],
             "tokenFormat": "JWT-Custom", "tokenFields": ["Name", "Email", "DisplayName"],
