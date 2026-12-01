@@ -8,7 +8,11 @@ metadata:
   name: casdoor
   namespace: common
   annotations:
-    homelab.kyng.io.vn/expose: "false"   # public at sso.kyng.io.vn; the private name would not match the issuer
+    # public at sso.kyng.io.vn: the portal only lists it there (no private route: that name would not match the issuer)
+    homelab.kyng.io.vn/url: https://sso.kyng.io.vn
+    homelab.kyng.io.vn/title: Casdoor
+    homelab.kyng.io.vn/description: Homelab SSO (OIDC, passkeys) and identity admin
+    homelab.kyng.io.vn/logo: https://casdoor.org/img/favicon.png
 spec:
   selector:
     app: casdoor
