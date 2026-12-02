@@ -68,7 +68,7 @@ ever rotated, rerun `scripts/sync-k8s-oidc.sh`. Clients that cannot do web ident
 ## Shared Postgres
 
 `postgres-0` (Postgres 17, 5 Gi) in `common`; the superuser is only in Secret `postgres-admin`. A service gets its own role and database with
-`postgres/apply.sh <service>` (Secret `<service>-db`: user, database, password). Today: `casdoor`. It is separate from the dms and noti Postgres on purpose.
+`postgres/apply.sh <service>` (Secret `<service>-db`: user, database, password). Today: `casdoor`, `mailgate` (usage history). It is separate from the dms and noti Postgres on purpose.
 
 ## Console SSO and passkeys
 
