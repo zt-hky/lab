@@ -88,25 +88,28 @@
             "rule": "None"
           }
         ],
-        "logo": "https://mailgate.dataplatform.io.vn/logo.svg",
+        "logo": "https://mailgate.dataplatform.io.vn/logo-dark.svg",
         "logoDark": "https://mailgate.dataplatform.io.vn/logo-dark.svg",
         "favicon": "https://mailgate.dataplatform.io.vn/mark.svg",
         "title": "Mailgate",
         "themeData": {
-          "themeType": "default",
-          "colorPrimary": "#2563eb",
+          "themeType": "dark",
+          "colorPrimary": "#4a2d9a",
           "borderRadius": 12,
           "isCompact": false,
           "isEnabled": true
         },
-        "formOffset": 4,
+        "formOffset": 2,
         "enableSignUp": true,
-        "disableSelfSignup": true
+        "disableSelfSignup": true,
+        "formBackgroundUrl": "https://images.unsplash.com/photo-1775441031103-1d559a6f91cd?q=80&w=1588&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+        "formBackgroundUrlMobile": "https://images.unsplash.com/photo-1775441031103-1d559a6f91cd?q=80&w=1588&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+        "formSideHtml": "",
+        "footerHtml": ""
       },
       "settingsFiles": {
         "formCss": "apps/mailgate/form.css",
-        "formSideHtml": "apps/mailgate/side.html",
-        "footerHtml": "apps/mailgate/footer.html"
+        "formCssMobile": "apps/mailgate/form-mobile.css"
       },
       "signinItems": {
         "Forgot password?": {

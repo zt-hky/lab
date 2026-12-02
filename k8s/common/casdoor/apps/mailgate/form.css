@@ -1,67 +1,129 @@
-/* Mailgate sign-in page (Casdoor application "mailgate", formOffset 4 = card with side panel) */
+<style>
 .login-background {
-  background:
-    radial-gradient(60rem 40rem at 10% -10%, rgba(59, 130, 246, .18), transparent 60%),
-    radial-gradient(50rem 35rem at 110% 110%, rgba(124, 58, 237, .16), transparent 60%),
-    #f5f7fb;
+  color-scheme: dark;
+  --background: 230 30% 10%;
+  --foreground: 0 0% 100%;
+  --card: 230 30% 14%;
+  --card-foreground: 0 0% 100%;
+  --popover: 230 30% 14%;
+  --popover-foreground: 0 0% 100%;
+  --muted: 230 20% 22%;
+  --muted-foreground: 0 0% 85%;
+  --accent: 230 20% 26%;
+  --accent-foreground: 0 0% 100%;
+  --border: 230 20% 40%;
+  --input: 230 20% 50%;
+  --ring: 0 0% 100%;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background-color: #14162e;
 }
-.dark .login-background {
-  background:
-    radial-gradient(60rem 40rem at 10% -10%, rgba(59, 130, 246, .22), transparent 60%),
-    radial-gradient(50rem 35rem at 110% 110%, rgba(124, 58, 237, .2), transparent 60%),
-    #0b1020;
+.login-background::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 10, 28, 0.25) 0%, rgba(8, 10, 28, 0.5) 100%);
+}
+.login-topbar,
+.login-content,
+#footer {
+  position: relative;
+  z-index: 1;
+}
+.login-content > div {
+  max-width: 430px;
 }
 .login-panel {
   border-radius: 24px;
-  border: 1px solid rgba(15, 23, 42, .06);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 24px 64px -24px rgba(30, 41, 99, .35);
 }
-.login-form { display: flex; flex-direction: column; justify-content: center; }
-.login-logo-box img { max-height: 44px; }
-.login-button { height: 44px; border-radius: 12px; font-weight: 600; }
-.side-image { padding: 10px; }
-
-.mg-side {
-  position: relative;
-  overflow: hidden;
-  height: 100%;
-  min-height: 520px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 36px 32px;
-  border-radius: 18px;
-  color: #e2e8f0;
-  background:
-    radial-gradient(28rem 20rem at 100% 0%, rgba(124, 58, 237, .55), transparent 60%),
-    radial-gradient(26rem 18rem at 0% 100%, rgba(37, 99, 235, .55), transparent 60%),
-    linear-gradient(160deg, #0f172a 0%, #172554 100%);
+.login-topbar button {
+  color: #ffffff;
 }
-.mg-side::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
-  pointer-events: none;
+.login-panel {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
 }
-.mg-side > * { position: relative; z-index: 1; }
-.mg-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
-.mg-copy h2 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; font-weight: 700; color: #fff; letter-spacing: -.02em; }
-.mg-copy p { margin: 0; font-size: 14.5px; line-height: 1.6; color: #cbd5e1; }
-.mg-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.mg-steps li {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px; border-radius: 14px;
-  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1);
-  font-size: 14px; color: #f1f5f9;
+.signin-methods > div {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
 }
-.mg-steps b {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 26px; height: 26px; border-radius: 9px;
-  background: linear-gradient(135deg, #3b82f6, #7c3aed); color: #fff; font-size: 13px;
+.signin-methods [role='tab'] {
+  color: rgba(255, 255, 255, 0.75);
 }
-.mg-steps i { font-style: normal; font-weight: 600; color: #fff; }
-.mg-note { margin: auto 0 0; font-size: 12.5px; color: #94a3b8; }
+.signin-methods [role='tab'][data-state='active'] {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #14162e;
+  box-shadow: none !important;
+}
+.login-form label {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 500;
+}
+.login-form input:not([type='checkbox']):not([type='radio']) {
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  box-shadow: none;
+}
+.login-form input:not([type='checkbox']):not([type='radio'])::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+.login-form input:not([type='checkbox']):not([type='radio']):focus {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18);
+}
+.login-password button {
+  color: rgba(255, 255, 255, 0.8);
+}
+.login-form [role='checkbox'] {
+  border-color: rgba(255, 255, 255, 0.7);
+  border-radius: 5px;
+}
+.login-form [role='checkbox'][data-state='checked'] {
+  background: #4a2d9a;
+  border-color: #4a2d9a;
+  color: #ffffff;
+}
+.login-form a {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.5);
+  text-underline-offset: 3px;
+}
+.login-form .login-button {
+  height: 48px;
+  border-radius: 12px;
+  background: #4a2d9a;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 12px 28px -10px #4a2d9a;
+}
+.login-form .login-button:hover {
+  background: #4a2d9a;
+  filter: brightness(1.1);
+}
+.login-form .login-signup-link,
+.login-form .login-forget-password label {
+  color: rgba(255, 255, 255, 0.85);
+}
+#footer {
+  background: rgba(10, 12, 30, 0.45);
+  color: rgba(255, 255, 255, 0.85);
+}
+.login-form .login-forget-password {
+  width: 100%;
+}
+/* provider logos drawn in black (GitHub) vanish on the dark glass panel */
+.provider-big-img img[src*="social_github"],
+.provider-img[src*="social_github"] {
+  filter: invert(1);
+}
+</style>
