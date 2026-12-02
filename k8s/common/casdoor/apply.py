@@ -89,11 +89,20 @@ def main():
         api.ok(api.call("POST", f"/api/update-organization?id=admin/{org}", cur), "update organization")
         print("organization display name:", cur["displayName"])
 
-    for role in spec["roles"]:
-        if not api.call("GET", f"/api/get-role?id={org}/{role}").get("data"):
-            api.ok(api.call("POST", "/api/add-role", {"owner": org, "name": role, "displayName": role, "isEnabled": True,
-                                                       "users": [], "groups": [], "roles": [], "domains": []}), f"add role {role}")
-            print("role created:", role)
+    # roles and groups get created here; memberships beyond the ones listed per user are managed in the Casdoor UI
+    org_roles = {org: spec["roles"]} | {e["name"]: e.get("roles", []) for e in spec.get("organizations", [])}
+    for rorg, roles in org_roles.items():
+        for role in roles:
+            if not api.call("GET", f"/api/get-role?id={rorg}/{role}").get("data"):
+                api.ok(api.call("POST", "/api/add-role", {"owner": rorg, "name": role, "displayName": role, "isEnabled": True,
+                                                           "users": [], "groups": [], "roles": [], "domains": []}), f"add role {role}")
+                print(f"role created: {rorg}/{role}")
+    for e in spec.get("organizations", []):
+        for g in e.get("groups", []):
+            if not api.call("GET", f"/api/get-group?id={e['name']}/{g}").get("data"):
+                api.ok(api.call("POST", "/api/add-group", {"owner": e["name"], "name": g, "displayName": g, "type": "Virtual",
+                                                            "parentId": e["name"], "isTopGroup": True, "isEnabled": True}), f"add group {g}")
+                print(f"group created: {e['name']}/{g}")
 
     for app in spec["applications"]:
         secret = k8s_get(app["secret"]) or rand(40)
@@ -149,13 +158,21 @@ def main():
                 "type": "normal-user", "signupApplication": "", "isAdmin": False, "isForbidden": False, "emailVerified": True,
                 "properties": {}}), "add user")
             print("user created:", u["name"], "- initial password in", path)
-        for role in spec["roles"] if uorg == org else []:
-            r = api.call("GET", f"/api/get-role?id={org}/{role}")["data"]
-            members = set(r.get("users") or []); me = f"{org}/{u['name']}"
+        for role in org_roles.get(uorg, []):
+            r = api.call("GET", f"/api/get-role?id={uorg}/{role}")["data"]
+            members = set(r.get("users") or []); me = f"{uorg}/{u['name']}"
             want = role in u.get("roles", [])
             if want and me not in members:
-                r["users"] = sorted(members | {me}); api.ok(api.call("POST", f"/api/update-role?id={org}/{role}", r), "update role")
-                print(f"role {role}: + {u['name']}")
+                r["users"] = sorted(members | {me}); api.ok(api.call("POST", f"/api/update-role?id={uorg}/{role}", r), "update role")
+                print(f"role {uorg}/{role}: + {u['name']}")
+        want_groups = {f"{uorg}/{g}" for g in u.get("groups", [])}
+        if want_groups:
+            cur = api.call("GET", f"/api/get-user?id={uorg}/{u['name']}")["data"]
+            have = set(cur.get("groups") or [])
+            if not want_groups <= have:
+                cur["groups"] = sorted(have | want_groups)
+                api.ok(api.call("POST", f"/api/update-user?id={uorg}/{u['name']}", cur), "update user groups")
+                print(f"user {uorg}/{u['name']}: groups + {sorted(want_groups - have)}")
 
     st = spec.get("storage")
     if st:
