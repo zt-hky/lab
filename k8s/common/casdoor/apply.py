@@ -95,7 +95,7 @@ def main():
             "homepageUrl": app.get("homepageUrl", ""), "clientId": app["name"], "clientSecret": secret,
             "redirectUris": app["redirectUris"], "grantTypes": ["authorization_code", "refresh_token"],
             "tokenFormat": "JWT-Custom", "tokenFields": ["Name", "Email", "DisplayName"],
-            "tokenAttributes": [{"name": "roles", "value": "Roles", "type": "Array", "category": "Existing Field"}] + app.get("tokenAttributes", []),
+            "tokenAttributes": [{"name": "roles", "value": "Roles", "type": "Array", "category": "Existing Field"}],
             "enablePassword": True, "enableWebAuthn": True, "enableSignUp": False, "disableSignin": False,
             "expireInHours": 8, "refreshExpireInHours": 24, "enableSigninSession": True,
             "signupItems": [], "signinItems": [], "providers": [], "scopes": [],
@@ -118,15 +118,6 @@ def main():
             api.ok(api.call("POST", "/api/update-organization?id=admin/built-in", bi), "privilege consent")
             print("built-in: privilege consent enabled")
 
-    # groups only get created here; membership is listed per user (added, never removed: the Casdoor UI manages the rest)
-    for g in spec.get("groups", []):
-        gorg = g.get("organization", org)
-        if not api.call("GET", f"/api/get-group?id={gorg}/{g['name']}").get("data"):
-            api.ok(api.call("POST", "/api/add-group", {
-                "owner": gorg, "name": g["name"], "displayName": g.get("displayName", g["name"]), "type": "Virtual",
-                "parentId": gorg, "isTopGroup": True, "isEnabled": True}), f"add group {g['name']}")
-            print(f"group created: {gorg}/{g['name']}")
-
     for u in spec["users"]:
         uorg = u.get("organization", org)
         path = Path(os.path.expanduser(u["password_file"]))
@@ -143,14 +134,6 @@ def main():
                 "type": "normal-user", "signupApplication": "", "isAdmin": False, "isForbidden": False, "emailVerified": True,
                 "properties": {}}), "add user")
             print("user created:", u["name"], "- initial password in", path)
-        want_groups = {f"{uorg}/{g}" for g in u.get("groups", [])}
-        if want_groups:
-            cur = api.call("GET", f"/api/get-user?id={uorg}/{u['name']}")["data"]
-            have = set(cur.get("groups") or [])
-            if not want_groups <= have:
-                cur["groups"] = sorted(have | want_groups)
-                api.ok(api.call("POST", f"/api/update-user?id={uorg}/{u['name']}", cur), "update user groups")
-                print(f"user {uorg}/{u['name']}: groups + {sorted(want_groups - have)}")
         for role in spec["roles"] if uorg == org else []:
             r = api.call("GET", f"/api/get-role?id={org}/{role}")["data"]
             members = set(r.get("users") or []); me = f"{org}/{u['name']}"
