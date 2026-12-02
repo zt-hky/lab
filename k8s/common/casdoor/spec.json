@@ -18,6 +18,22 @@
         "consoleAdmin"
       ],
       "password_file": "~/casdoor-kyle-builtin-password.txt"
+    },
+    {
+      "name": "kyle",
+      "organization": "mailgate",
+      "displayName": "Kyle",
+      "email": "hongkynguyen156@gmail.com",
+      "password_file": "~/casdoor-kyle-mailgate-password.txt",
+      "groups": [
+        "share.data@galaxyfinx.com",
+        "share.data1@galaxyfinx.com",
+        "share.data2@galaxyfinx.com",
+        "share.data3@galaxyfinx.com",
+        "share.data4@galaxyfinx.com",
+        "share.data5@galaxyfinx.com",
+        "share.data6@galaxyfinx.com"
+      ]
     }
   ],
   "applications": [
@@ -52,6 +68,28 @@
       },
       "logo": "https://9router.kyng.io.vn/icons/icon-512.svg",
       "favicon": "https://9router.kyng.io.vn/favicon.svg"
+    },
+    {
+      "name": "mailgate",
+      "displayName": "Mailgate",
+      "organization": "mailgate",
+      "redirectUris": [
+        "https://mailgate.dataplatform.io.vn/auth/callback"
+      ],
+      "homepageUrl": "https://mailgate.dataplatform.io.vn/",
+      "secret": {
+        "namespace": "mailgate",
+        "name": "oidc-mailgate",
+        "key": "client_secret"
+      },
+      "tokenAttributes": [
+        {
+          "name": "groups",
+          "value": "Groups",
+          "type": "Array",
+          "category": "Existing Field"
+        }
+      ]
     }
   ],
   "storage": {
@@ -68,5 +106,41 @@
       "app-built-in",
       "rustfs-console"
     ]
-  }
+  },
+  "organizations": [
+    {
+      "name": "mailgate",
+      "displayName": "Mailgate"
+    }
+  ],
+  "groups": [
+    {
+      "organization": "mailgate",
+      "name": "share.data@galaxyfinx.com"
+    },
+    {
+      "organization": "mailgate",
+      "name": "share.data1@galaxyfinx.com"
+    },
+    {
+      "organization": "mailgate",
+      "name": "share.data2@galaxyfinx.com"
+    },
+    {
+      "organization": "mailgate",
+      "name": "share.data3@galaxyfinx.com"
+    },
+    {
+      "organization": "mailgate",
+      "name": "share.data4@galaxyfinx.com"
+    },
+    {
+      "organization": "mailgate",
+      "name": "share.data5@galaxyfinx.com"
+    },
+    {
+      "organization": "mailgate",
+      "name": "share.data6@galaxyfinx.com"
+    }
+  ]
 }
