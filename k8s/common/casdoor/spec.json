@@ -101,7 +101,9 @@
           "isCompact": false,
           "isEnabled": true
         },
-        "formOffset": 4
+        "formOffset": 4,
+        "enableSignUp": true,
+        "disableSelfSignup": true
       },
       "settingsFiles": {
         "formCss": "apps/mailgate/form.css",
