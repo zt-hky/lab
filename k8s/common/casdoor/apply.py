@@ -75,6 +75,14 @@ def main():
                 "masterPassword": "", "enableSoftDeletion": False, "isProfilePublic": False, "mfaItems": []}), "add organization")
             print("organization created:", name)
 
+    for extra in spec.get("organizations", []):
+        if "languages" in extra:
+            o = api.call("GET", f"/api/get-organization?id=admin/{extra['name']}")["data"]
+            if o.get("languages") != extra["languages"]:
+                o["languages"] = extra["languages"]
+                api.ok(api.call("POST", f"/api/update-organization?id=admin/{extra['name']}", o), "update organization languages")
+                print(f"organization {extra['name']}: languages {extra['languages']}")
+
     cur = api.call("GET", f"/api/get-organization?id=admin/{org}")["data"]
     if cur.get("displayName") != spec["organization"]["displayName"]:
         cur["displayName"] = spec["organization"]["displayName"]
@@ -103,6 +111,13 @@ def main():
         }
         if existing:
             body = existing | {k: v for k, v in body.items() if k not in ("signupItems", "signinItems", "providers", "scopes")}
+        # per-application overrides: plain values from `settings`, long ones (CSS, HTML) from files next to spec.json
+        body |= app.get("settings", {})
+        body |= {k: (Path(__file__).parent / f).read_text() for k, f in app.get("settingsFiles", {}).items()}
+        # sign-in items by name: fields to override (visible, rule, label, customCss...)
+        items = app.get("signinItems", {})
+        body["signinItems"] = [i | items.get(i.get("name"), {}) for i in body.get("signinItems") or []]
+        if existing:
             api.ok(api.call("POST", f"/api/update-application?id=admin/{app['name']}", body), "update application")
         else:
             api.ok(api.call("POST", "/api/add-application", body), "add application")

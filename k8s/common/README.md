@@ -20,6 +20,7 @@ scripts/sync-k8s-oidc.sh       copy the API server's OIDC discovery + JWKS into 
 iam/services.json + apply.py   buckets, per-service policies/users, Secrets in the consumer namespaces
 postgres/apply.sh              one role + database per service on the shared Postgres (Secret <service>-db)
 casdoor/spec.json + apply.py   Casdoor organization, roles, users, OIDC applications (secret -> Kubernetes Secret)
+casdoor/apps/<app>/           per-application sign-in page CSS/HTML (spec `settingsFiles`)
 dbx/spec.json + apply.py       DBX Trino driver, saved connections, 9router AI config
 cutover/{dms,noti}.py          the one-off migrations (kept as a record; do not rerun)
 ```

@@ -72,6 +72,52 @@
         "namespace": "mailgate",
         "name": "oidc-mailgate",
         "key": "client_secret"
+      },
+      "settings": {
+        "enablePassword": false,
+        "signinMethods": [
+          {
+            "name": "WebAuthn",
+            "displayName": "Passkey",
+            "rule": "None"
+          },
+          {
+            "name": "Face ID",
+            "displayName": "Face ID",
+            "rule": "None"
+          }
+        ],
+        "logo": "https://mailgate.dataplatform.io.vn/logo.svg",
+        "logoDark": "https://mailgate.dataplatform.io.vn/logo-dark.svg",
+        "favicon": "https://mailgate.dataplatform.io.vn/mark.svg",
+        "title": "Mailgate",
+        "themeData": {
+          "themeType": "default",
+          "colorPrimary": "#2563eb",
+          "borderRadius": 12,
+          "isCompact": false,
+          "isEnabled": true
+        },
+        "formOffset": 4
+      },
+      "settingsFiles": {
+        "formCss": "apps/mailgate/form.css",
+        "formSideHtml": "apps/mailgate/side.html",
+        "footerHtml": "apps/mailgate/footer.html"
+      },
+      "signinItems": {
+        "Forgot password?": {
+          "visible": false
+        },
+        "Signup link": {
+          "visible": false
+        },
+        "Agreement": {
+          "visible": false
+        },
+        "Providers": {
+          "rule": "big"
+        }
       }
     }
   ],
@@ -93,7 +139,10 @@
   "organizations": [
     {
       "name": "mailgate",
-      "displayName": "Mailgate"
+      "displayName": "Mailgate",
+      "languages": [
+        "vi"
+      ]
     }
   ]
 }

@@ -1,0 +1,67 @@
+/* Mailgate sign-in page (Casdoor application "mailgate", formOffset 4 = card with side panel) */
+.login-background {
+  background:
+    radial-gradient(60rem 40rem at 10% -10%, rgba(59, 130, 246, .18), transparent 60%),
+    radial-gradient(50rem 35rem at 110% 110%, rgba(124, 58, 237, .16), transparent 60%),
+    #f5f7fb;
+}
+.dark .login-background {
+  background:
+    radial-gradient(60rem 40rem at 10% -10%, rgba(59, 130, 246, .22), transparent 60%),
+    radial-gradient(50rem 35rem at 110% 110%, rgba(124, 58, 237, .2), transparent 60%),
+    #0b1020;
+}
+.login-panel {
+  border-radius: 24px;
+  border: 1px solid rgba(15, 23, 42, .06);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 24px 64px -24px rgba(30, 41, 99, .35);
+}
+.login-form { display: flex; flex-direction: column; justify-content: center; }
+.login-logo-box img { max-height: 44px; }
+.login-button { height: 44px; border-radius: 12px; font-weight: 600; }
+.side-image { padding: 10px; }
+
+.mg-side {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  min-height: 520px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 36px 32px;
+  border-radius: 18px;
+  color: #e2e8f0;
+  background:
+    radial-gradient(28rem 20rem at 100% 0%, rgba(124, 58, 237, .55), transparent 60%),
+    radial-gradient(26rem 18rem at 0% 100%, rgba(37, 99, 235, .55), transparent 60%),
+    linear-gradient(160deg, #0f172a 0%, #172554 100%);
+}
+.mg-side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+  pointer-events: none;
+}
+.mg-side > * { position: relative; z-index: 1; }
+.mg-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
+.mg-copy h2 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; font-weight: 700; color: #fff; letter-spacing: -.02em; }
+.mg-copy p { margin: 0; font-size: 14.5px; line-height: 1.6; color: #cbd5e1; }
+.mg-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.mg-steps li {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1);
+  font-size: 14px; color: #f1f5f9;
+}
+.mg-steps b {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 26px; height: 26px; border-radius: 9px;
+  background: linear-gradient(135deg, #3b82f6, #7c3aed); color: #fff; font-size: 13px;
+}
+.mg-steps i { font-style: normal; font-weight: 600; color: #fff; }
+.mg-note { margin: auto 0 0; font-size: 12.5px; color: #94a3b8; }
