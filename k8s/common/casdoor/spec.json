@@ -144,7 +144,17 @@
       "name": "mailgate",
       "displayName": "Mailgate",
       "languages": [
-        "vi"
+        "vi",
+        "en",
+        "zh",
+        "ja",
+        "fr",
+        "de",
+        "es",
+        "pt",
+        "pl",
+        "tr",
+        "uk"
       ],
       "groups": [
         "share.data@galaxyfinx.com",
