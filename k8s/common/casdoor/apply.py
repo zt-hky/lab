@@ -146,8 +146,10 @@ def main():
         uorg = u.get("organization", org)
         path = Path(os.path.expanduser(u["password_file"]))
         existing = api.call("GET", f"/api/get-user?id={uorg}/{u['name']}").get("data")
-        if existing and (existing.get("email") != u["email"] or existing.get("displayName") != u["displayName"]):
-            existing["email"], existing["displayName"] = u["email"], u["displayName"]
+        # isAdmin on a user of another organization = admin of that organization only
+        admin = u.get("isAdmin", existing.get("isAdmin", False) if existing else False)
+        if existing and (existing.get("email") != u["email"] or existing.get("displayName") != u["displayName"] or existing.get("isAdmin") != admin):
+            existing["email"], existing["displayName"], existing["isAdmin"] = u["email"], u["displayName"], admin
             api.ok(api.call("POST", f"/api/update-user?id={uorg}/{u['name']}", existing), "update user")
             print("user updated:", u["name"])
         if not existing:
@@ -155,7 +157,7 @@ def main():
             path.write_text(pw + "\n"); path.chmod(0o600)
             api.ok(api.call("POST", "/api/add-user", {
                 "owner": uorg, "name": u["name"], "displayName": u["displayName"], "email": u["email"], "password": pw,
-                "type": "normal-user", "signupApplication": "", "isAdmin": False, "isForbidden": False, "emailVerified": True,
+                "type": "normal-user", "signupApplication": "", "isAdmin": admin, "isForbidden": False, "emailVerified": True,
                 "properties": {}}), "add user")
             print("user created:", u["name"], "- initial password in", path)
         for role in org_roles.get(uorg, []):

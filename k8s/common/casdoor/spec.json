@@ -25,9 +25,7 @@
       "displayName": "Kyle",
       "email": "ky.nguyen@galaxyfinx.com",
       "password_file": "~/casdoor-kyle-mailgate-password.txt",
-      "roles": [
-        "admin"
-      ]
+      "isAdmin": true
     }
   ],
   "applications": [
@@ -149,7 +147,6 @@
         "vi"
       ],
       "roles": [
-        "admin",
         "member"
       ],
       "groups": [
