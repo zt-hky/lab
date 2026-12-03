@@ -88,9 +88,9 @@
             "rule": "None"
           }
         ],
-        "logo": "https://mailgate.dataplatform.io.vn/logo-dark.svg",
-        "logoDark": "https://mailgate.dataplatform.io.vn/logo-dark.svg",
-        "favicon": "https://mailgate.dataplatform.io.vn/mark.svg",
+        "logo": "https://mailgate.dataplatform.io.vn/logo-dark.svg?v=2",
+        "logoDark": "https://mailgate.dataplatform.io.vn/logo-dark.svg?v=2",
+        "favicon": "https://mailgate.dataplatform.io.vn/mark.svg?v=2",
         "title": "Mailgate",
         "themeData": {
           "themeType": "dark",
