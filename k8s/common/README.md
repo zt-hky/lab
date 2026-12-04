@@ -40,7 +40,6 @@ Nobody uses the root key. One IAM user + policy `svc-<service>` per service, lim
 | `dms-trino` | `lake` read, `lake/athena-results/` rw, table metadata read | Secret `dms/rustfs-dms-trino` |
 | `noti-app` | `non-prod-uat-{bronze,gold,operations}-123456789012-ap-southeast-1` rw | Secret `noti/rustfs-noti-app` |
 | `noti-cleanup` (CronJob) | `…-operations-…` prefixes `noti/runs/`, `noti/athena/`, `athena-results/` | **STS only** (no user, no key; see below) |
-| `casdoor` | `casdoor-files` rw (private) | Secret `common/rustfs-casdoor`, used by the Casdoor storage provider `rustfs` |
 | `lobehub` (Podman) | `lobehub-files` rw (+ anonymous read, CORS set on the bucket) | `~/lobehub/.env`, copy in `~/.rustfs-keys/lobehub` |
 
 Secrets hold `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`. `apply.py` is idempotent and keeps existing keys;
@@ -85,11 +84,12 @@ JWT-Custom with a `roles` attribute). Sessions last 8 h. The RustFS root key sta
 
 `casdoor/apply.py` authenticates with the `app-built-in` client id/secret read from the database, so it does not depend on any user password.
 Enrol a passkey in `https://sso.kyng.io.vn/account` (WebAuthn credentials -> Add), then use the WebAuthn tab on the login page.
-Storage provider `rustfs` (type MinIO = S3 with path-style, bucket `casdoor-files`, key `svc-casdoor`, attached to `app-built-in` and `rustfs-console`) is what Face ID and uploads need.
-Applications whose users upload avatars need a public URL, which RustFS (cluster-only) cannot give: storage provider `casdoor-files`
-(Local File System, attached to `mailgate`) writes to PVC `casdoor-data` mounted at `/files` and Casdoor serves it at
-`https://sso.kyng.io.vn/files/...`. Casdoor lists directories there; the tunnel (`~/.cloudflared/config.yml`) answers 404 to any
-`/files/.../` URL, so only exact file names are reachable.
+Uploads (Face ID images, avatars) need a Storage provider on the application. Casdoor keeps them itself, not in RustFS (which is
+cluster-only, while avatars need a public URL): storage provider `casdoor-files` (Local File System, attached to `app-built-in`,
+`rustfs-console` and `mailgate`) writes to PVC `casdoor-data` mounted at `/files`, and Casdoor serves them at
+`https://sso.kyng.io.vn/files/...`. Every file there is public by URL (Face ID images too). Casdoor lists directories; the tunnel
+(`~/.cloudflared/config.yml`) answers 404 to any `/files/.../` URL, so only exact file names are reachable. The PVC is local-path on
+pc01 with no copy elsewhere.
 The URL Casdoor returns for an object is `http://rustfs.common.svc:9000/<key>` (no bucket, in-cluster host), so images are not viewable from a browser through it.
 Verified: RustFS and 9router SSO login as `built-in/kyle` (password). Not verified: passkey login, `built-in/kyle` opening the Casdoor admin UI.
 

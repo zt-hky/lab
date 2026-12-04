@@ -180,18 +180,11 @@ def main():
 
 
 def apply_storage(api, storages):
-    """Storage providers (uploads: avatars, Face ID), each attached to its applications; an application uses its first one."""
+    """Storage providers for uploads (avatars, Face ID images), each attached to its applications (an application uses its first).
+    Local File System: files land in the pod's /files (PVC casdoor-data) and are served publicly at <domain>/files/..."""
     for st in storages:
-        if st.get("type", "MinIO") == "Local File System":
-            # files land in the pod's /files (a volume) and are served publicly at <domain>/files/...
-            prov = {"owner": "admin", "name": st["name"], "displayName": st["displayName"], "category": "Storage",
-                    "type": "Local File System", "domain": st["domain"], "pathPrefix": "", "enableSignAuthnRequest": False}
-        else:
-            key = k8s_get({**st["secret"], "key": "AWS_ACCESS_KEY_ID"})
-            sec = k8s_get({**st["secret"], "key": "AWS_SECRET_ACCESS_KEY"})
-            prov = {"owner": "admin", "name": st["name"], "displayName": st["displayName"], "category": "Storage", "type": "MinIO",
-                    "clientId": key, "clientSecret": sec, "regionId": st["region"], "bucket": st["bucket"], "endpoint": st["endpoint"],
-                    "domain": "", "enableSignAuthnRequest": False}
+        prov = {"owner": "admin", "name": st["name"], "displayName": st["displayName"], "category": "Storage",
+                "type": "Local File System", "domain": st["domain"], "pathPrefix": "", "enableSignAuthnRequest": False}
         if api.call("GET", f"/api/get-provider?id=admin/{st['name']}").get("data"):
             api.ok(api.call("POST", f"/api/update-provider?id=admin/{st['name']}", prov), "update provider")
         else:
