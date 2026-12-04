@@ -22,7 +22,7 @@
     {
       "name": "kyle",
       "organization": "mailgate",
-      "displayName": "Kyle",
+      "displayName": "Kỳ Nguyễn Hồng",
       "email": "ky.nguyen@galaxyfinx.com",
       "password_file": "~/casdoor-kyle-mailgate-password.txt",
       "isAdmin": true
@@ -63,12 +63,12 @@
     },
     {
       "name": "mailgate",
-      "displayName": "Mailgate",
+      "displayName": "Claude Share",
       "organization": "mailgate",
       "redirectUris": [
-        "https://mailgate.dataplatform.io.vn/auth/callback"
+        "https://claude.dataplatform.io.vn/auth/callback"
       ],
-      "homepageUrl": "https://mailgate.dataplatform.io.vn/",
+      "homepageUrl": "https://claude.dataplatform.io.vn/",
       "secret": {
         "namespace": "mailgate",
         "name": "oidc-mailgate",
@@ -88,10 +88,10 @@
             "rule": "None"
           }
         ],
-        "logo": "https://mailgate.dataplatform.io.vn/logo-dark.svg?v=2",
-        "logoDark": "https://mailgate.dataplatform.io.vn/logo-dark.svg?v=2",
-        "favicon": "https://mailgate.dataplatform.io.vn/mark.svg?v=2",
-        "title": "Mailgate",
+        "logo": "https://claude.dataplatform.io.vn/logo-dark.svg?v=3",
+        "logoDark": "https://claude.dataplatform.io.vn/logo-dark.svg?v=3",
+        "favicon": "https://claude.dataplatform.io.vn/mark.svg?v=3",
+        "title": "Claude Share",
         "themeData": {
           "themeType": "dark",
           "colorPrimary": "#4a2d9a",
@@ -151,7 +151,7 @@
   "organizations": [
     {
       "name": "mailgate",
-      "displayName": "Mailgate",
+      "displayName": "Claude Share",
       "languages": [
         "vi",
         "en",
