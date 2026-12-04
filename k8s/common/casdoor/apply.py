@@ -176,13 +176,22 @@ def main():
                 api.ok(api.call("POST", f"/api/update-user?id={uorg}/{u['name']}", cur), "update user groups")
                 print(f"user {uorg}/{u['name']}: groups + {sorted(want_groups - have)}")
 
-    st = spec.get("storage")
-    if st:
-        key = k8s_get({**st["secret"], "key": "AWS_ACCESS_KEY_ID"})
-        sec = k8s_get({**st["secret"], "key": "AWS_SECRET_ACCESS_KEY"})
-        prov = {"owner": "admin", "name": st["name"], "displayName": st["displayName"], "category": "Storage", "type": "MinIO",
-                "clientId": key, "clientSecret": sec, "regionId": st["region"], "bucket": st["bucket"], "endpoint": st["endpoint"],
-                "domain": "", "enableSignAuthnRequest": False}
+    apply_storage(api, spec.get("storage", []))
+
+
+def apply_storage(api, storages):
+    """Storage providers (uploads: avatars, Face ID), each attached to its applications; an application uses its first one."""
+    for st in storages:
+        if st.get("type", "MinIO") == "Local File System":
+            # files land in the pod's /files (a volume) and are served publicly at <domain>/files/...
+            prov = {"owner": "admin", "name": st["name"], "displayName": st["displayName"], "category": "Storage",
+                    "type": "Local File System", "domain": st["domain"], "pathPrefix": "", "enableSignAuthnRequest": False}
+        else:
+            key = k8s_get({**st["secret"], "key": "AWS_ACCESS_KEY_ID"})
+            sec = k8s_get({**st["secret"], "key": "AWS_SECRET_ACCESS_KEY"})
+            prov = {"owner": "admin", "name": st["name"], "displayName": st["displayName"], "category": "Storage", "type": "MinIO",
+                    "clientId": key, "clientSecret": sec, "regionId": st["region"], "bucket": st["bucket"], "endpoint": st["endpoint"],
+                    "domain": "", "enableSignAuthnRequest": False}
         if api.call("GET", f"/api/get-provider?id=admin/{st['name']}").get("data"):
             api.ok(api.call("POST", f"/api/update-provider?id=admin/{st['name']}", prov), "update provider")
         else:
@@ -196,7 +205,6 @@ def main():
                               "signupGroup": "", "rule": "None"})
                 app["providers"] = provs
                 api.ok(api.call("POST", f"/api/update-application?id=admin/{name}", app), f"attach provider to {name}")
-                print("storage provider attached to", name)
-
+                print(f"storage provider {st['name']} attached to {name}")
 
 main()

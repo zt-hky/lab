@@ -133,21 +133,30 @@
       }
     }
   ],
-  "storage": {
-    "name": "rustfs",
-    "displayName": "RustFS",
-    "bucket": "casdoor-files",
-    "endpoint": "http://rustfs.common.svc:9000",
-    "region": "us-east-1",
-    "secret": {
-      "namespace": "common",
-      "name": "rustfs-casdoor"
+  "storage": [
+    {
+      "name": "rustfs",
+      "displayName": "RustFS",
+      "bucket": "casdoor-files",
+      "endpoint": "http://rustfs.common.svc:9000",
+      "region": "us-east-1",
+      "secret": {
+        "namespace": "common",
+        "name": "rustfs-casdoor"
+      },
+      "applications": [
+        "app-built-in",
+        "rustfs-console"
+      ]
     },
-    "applications": [
-      "app-built-in",
-      "rustfs-console"
-    ]
-  },
+    {
+      "name": "casdoor-files",
+      "displayName": "Casdoor files (public)",
+      "type": "Local File System",
+      "domain": "https://sso.kyng.io.vn",
+      "applications": ["mailgate"]
+    }
+  ],
   "organizations": [
     {
       "name": "mailgate",

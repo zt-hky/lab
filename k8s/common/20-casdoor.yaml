@@ -38,6 +38,17 @@ spec:
       targetPort: http
       nodePort: 30951
 ---
+# uploads of the storage provider casdoor-files (avatars); local-path on pc01
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: casdoor-data
+  namespace: common
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -83,3 +94,9 @@ spec:
           resources:
             requests: {cpu: 20m, memory: 64Mi}
             limits: {memory: 384Mi}
+          volumeMounts:
+            # storage provider `casdoor-files` (Local File System): uploaded avatars, served at https://sso.kyng.io.vn/files/...
+            - {name: files, mountPath: /files}
+      volumes:
+        - name: files
+          persistentVolumeClaim: {claimName: casdoor-data}

@@ -86,6 +86,10 @@ JWT-Custom with a `roles` attribute). Sessions last 8 h. The RustFS root key sta
 `casdoor/apply.py` authenticates with the `app-built-in` client id/secret read from the database, so it does not depend on any user password.
 Enrol a passkey in `https://sso.kyng.io.vn/account` (WebAuthn credentials -> Add), then use the WebAuthn tab on the login page.
 Storage provider `rustfs` (type MinIO = S3 with path-style, bucket `casdoor-files`, key `svc-casdoor`, attached to `app-built-in` and `rustfs-console`) is what Face ID and uploads need.
+Applications whose users upload avatars need a public URL, which RustFS (cluster-only) cannot give: storage provider `casdoor-files`
+(Local File System, attached to `mailgate`) writes to PVC `casdoor-data` mounted at `/files` and Casdoor serves it at
+`https://sso.kyng.io.vn/files/...`. Casdoor lists directories there; the tunnel (`~/.cloudflared/config.yml`) answers 404 to any
+`/files/.../` URL, so only exact file names are reachable.
 The URL Casdoor returns for an object is `http://rustfs.common.svc:9000/<key>` (no bucket, in-cluster host), so images are not viewable from a browser through it.
 Verified: RustFS and 9router SSO login as `built-in/kyle` (password). Not verified: passkey login, `built-in/kyle` opening the Casdoor admin UI.
 
