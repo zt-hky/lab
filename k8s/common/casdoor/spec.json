@@ -88,9 +88,9 @@
             "rule": "None"
           }
         ],
-        "logo": "https://claude.dataplatform.io.vn/logo-dark.svg?v=3",
-        "logoDark": "https://claude.dataplatform.io.vn/logo-dark.svg?v=3",
-        "favicon": "https://claude.dataplatform.io.vn/mark.svg?v=3",
+        "logo": "https://claude.dataplatform.io.vn/logo-dark.svg?v=4",
+        "logoDark": "https://claude.dataplatform.io.vn/logo-dark.svg?v=4",
+        "favicon": "https://claude.dataplatform.io.vn/mark.svg?v=4",
         "title": "Claude Share",
         "themeData": {
           "themeType": "dark",
